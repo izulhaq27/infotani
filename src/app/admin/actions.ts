@@ -230,6 +230,7 @@ export async function deleteBuyer(id: string): Promise<ActionResult> {
 
 function revalidatePricePaths() {
   revalidatePath("/admin");
+  revalidatePath("/admin/harga");
   revalidatePath("/");
   revalidatePath("/harga");
   revalidatePath("/bandingkan");
@@ -237,6 +238,8 @@ function revalidatePricePaths() {
 
 function revalidateBuyerPaths() {
   revalidatePath("/admin");
+  revalidatePath("/admin/verifikasi");
+  revalidatePath("/admin/mitra");
   revalidatePath("/");
   revalidatePath("/mitra");
 }
@@ -297,6 +300,6 @@ export async function rejectBuyer(input: { id: string; note: string }): Promise<
     return { ok: false, message: e instanceof Error ? e.message : "Gagal menolak mitra." };
   }
 
-  revalidatePath("/admin");
+  revalidatePath("/admin/verifikasi");
   return { ok: true, message: "Mitra ditolak." };
 }
