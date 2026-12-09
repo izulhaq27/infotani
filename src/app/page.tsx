@@ -25,7 +25,7 @@ export default async function BerandaPage() {
           preload
           sizes="100vw"
           className="object-cover"
-          style={{ objectPosition: "center 70%" }}
+          style={{ objectPosition: "center 90%" }}
         />
         <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-dark-surface/90 via-dark-surface/35 to-dark-surface/15" />
         <div className="relative z-10 mx-auto w-full max-w-[1280px] px-8 pb-16 pt-28 md:pb-24">
