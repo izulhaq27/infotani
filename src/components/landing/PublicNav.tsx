@@ -40,7 +40,7 @@ export default function PublicNav({
 
       <div
         id="public-navigation-links"
-        className={`${isOpen ? "flex" : "hidden"} fixed inset-x-0 bottom-0 top-[82px] z-30 flex-col gap-5 overflow-y-auto px-8 py-8 text-body-lg ${menuBackground} md:static md:inset-auto md:mt-0 md:flex md:min-w-0 md:flex-row md:items-center md:gap-x-gutter-lg md:gap-y-2 md:overflow-visible md:bg-transparent md:p-0 md:text-label-lg`}
+        className={`${isOpen ? "flex" : "hidden"} fixed inset-x-0 top-[82px] z-30 max-h-[calc(100vh-82px)] flex-col gap-1 overflow-y-auto px-6 py-3 text-label-lg ${menuBackground} md:static md:inset-auto md:mt-0 md:flex md:min-w-0 md:flex-row md:items-center md:gap-x-gutter-lg md:gap-y-2 md:overflow-visible md:bg-transparent md:p-0`}
       >
         {links.map((l) => {
           const active = l.href === "/" ? path === "/" : path.startsWith(l.href);
@@ -50,7 +50,7 @@ export default function PublicNav({
               href={l.href}
               aria-current={active ? "page" : undefined}
               onClick={() => setIsOpen(false)}
-              className={`px-2 py-2 transition-colors duration-150 ease-out md:w-auto md:px-0 md:py-0 ${
+              className={`px-2 py-1.5 transition-colors duration-150 ease-out md:w-auto md:px-0 md:py-0 ${
                 active
                   ? activeText
                   : `${defaultText} hover:opacity-70`
@@ -66,7 +66,7 @@ export default function PublicNav({
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => setIsOpen(false)}
-            className={`mt-1 px-2 py-2 font-semibold underline underline-offset-4 transition-opacity hover:opacity-70 md:mt-0 ${activeText}`}
+            className={`px-2 py-1.5 font-semibold underline underline-offset-4 transition-opacity hover:opacity-70 ${activeText}`}
           >
             Tanya via WhatsApp
           </a>
