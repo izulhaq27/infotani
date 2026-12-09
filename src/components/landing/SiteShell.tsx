@@ -2,10 +2,22 @@ import Link from "next/link";
 import PublicNav from "./PublicNav";
 import { taniWaHref } from "@/lib/public-data";
 
-export default function SiteShell({ children }: { children: React.ReactNode }) {
+export default function SiteShell({
+  children,
+  overlayHeader = false,
+}: {
+  children: React.ReactNode;
+  overlayHeader?: boolean;
+}) {
   return (
-    <div className="flex min-h-screen flex-col bg-light-surface">
-      <header className="bg-forest-green text-white">
+    <div className="relative flex min-h-screen flex-col bg-light-surface">
+      <header
+        className={
+          overlayHeader
+            ? "absolute inset-x-0 top-0 z-20 bg-dark-surface/20 text-white backdrop-blur-sm"
+            : "bg-forest-green text-white"
+        }
+      >
         <nav
           aria-label="Navigasi utama"
           className="mx-auto flex w-full max-w-[1280px] flex-wrap items-center justify-between gap-gutter-md px-8 py-6"
