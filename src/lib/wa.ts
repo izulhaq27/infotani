@@ -12,7 +12,7 @@ export function displayWa(normalized: string): string {
   return local.replace(/^(\d{4})(\d{4})(\d+)$/, "$1-$2-$3");
 }
 
-// Tautan wa.me dengan pesan awal yang sudah terisi (dipakai halaman user)
+// Tautan wa.me dengan pesan awal yang sudah terisi
 export function waLink(number: string, text: string): string {
   return `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
 }
