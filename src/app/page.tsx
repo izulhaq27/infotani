@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import SiteShell from "@/components/landing/SiteShell";
 import PriceTable from "@/components/landing/PriceTable";
 import { getPublicPrices, getPublicBuyers } from "@/lib/public-data";
@@ -16,24 +17,37 @@ export default async function BerandaPage() {
 
   return (
     <SiteShell>
-      <section className="bg-forest-green text-white">
-        <div className="mx-auto w-full max-w-[1280px] px-8 pb-section pt-gutter-xl">
-          <h1 className="max-w-[900px] text-[32px] font-medium leading-[38px] tracking-[-0.75px] md:text-[64px] md:leading-[70px] md:tracking-[-1.5px]">
+      <section className="relative isolate flex min-h-[560px] items-end overflow-hidden bg-forest-green text-white md:min-h-[680px]">
+        <Image
+          src="/sawah-taniinfo.jpg"
+          alt="Hamparan sawah dan pegunungan di kawasan pertanian"
+          fill
+          preload
+          sizes="100vw"
+          className="object-cover"
+          style={{ objectPosition: "center 70%" }}
+        />
+        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-dark-surface/90 via-dark-surface/35 to-dark-surface/15" />
+        <div className="relative z-10 mx-auto w-full max-w-[1280px] px-8 pb-16 pt-28 md:pb-24">
+          <span className="inline-flex rounded-full border border-white/35 bg-dark-surface/35 px-4 py-2 font-mono text-label-sm uppercase tracking-wide backdrop-blur-sm">
+            Informasi harga &amp; pemasaran hasil pertanian
+          </span>
+          <h1 className="mt-gutter-lg max-w-[900px] text-balance text-[32px] font-medium leading-[38px] tracking-[-0.75px] md:text-[64px] md:leading-[70px] md:tracking-[-1.5px]">
             Harga dan pasar hasil panen, dalam satu layanan.
           </h1>
-          <p className="mt-gutter-lg max-w-[620px] text-body-lg text-white/80">
-            Harga komoditas lengkap dengan sumber, wilayah, dan tanggal pembaruan, untuk petani, penyuluh, dan koperasi.
+          <p className="mt-gutter-lg max-w-[620px] text-body-lg text-white/85">
+            Temukan informasi harga komoditas beserta sumber, wilayah, dan tanggal pembaruan untuk membantu mengambil keputusan.
           </p>
           <Link
             href="/harga"
             className="mt-gutter-xl inline-flex rounded-full bg-lime-accent px-7 py-4 text-label-lg text-on-lime-accent transition-colors duration-150 ease-out hover:brightness-95"
           >
-            Cek harga hari ini
+            Cek harga hari ini <span aria-hidden="true" className="ml-2">→</span>
           </Link>
         </div>
       </section>
 
-      <section className="mx-auto grid w-full max-w-[1280px] grid-cols-1 gap-gutter-lg px-8 py-section md:grid-cols-3">
+      <section aria-label="Ringkasan data TaniInfo" className="mx-auto grid w-full max-w-[1280px] grid-cols-1 gap-gutter-lg px-8 py-section md:grid-cols-3">
         {stats.map((s) => (
           <div key={s.l} className="border-t border-light-outline-variant pt-gutter-md">
             <p className="font-mono text-[40px] font-medium leading-[48px]">{s.n}</p>
@@ -44,28 +58,71 @@ export default async function BerandaPage() {
 
       <section className="mx-auto w-full max-w-[1280px] px-8 pb-section">
         <div className="mb-gutter-lg flex flex-wrap items-end justify-between gap-gutter-md">
-          <h2 className="text-[26px] font-medium leading-[32px] tracking-[-0.5px] md:text-[40px] md:leading-[48px]">
-            Harga terbaru
-          </h2>
+          <div>
+            <p className="font-mono text-label-sm uppercase tracking-wide text-forest-green">Pantauan pasar</p>
+            <h2 className="mt-2 text-[26px] font-medium leading-[32px] tracking-[-0.5px] md:text-[40px] md:leading-[48px]">
+              Harga terbaru
+            </h2>
+          </div>
           <Link href="/harga" className="text-label-lg underline underline-offset-4">
             Lihat semua harga →
           </Link>
+        </div>
+        <div className="relative mb-gutter-lg flex min-h-[240px] items-end overflow-hidden rounded-lg bg-forest-green p-6 text-white md:min-h-[300px] md:p-10">
+          <Image
+            src="/komoditas-prioritas.jpg"
+            alt="Aneka komoditas hasil pertanian segar"
+            fill
+            sizes="(min-width: 1280px) 1216px, 95vw"
+            className="object-cover"
+            style={{ objectPosition: "center 58%" }}
+          />
+          <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-dark-surface/80 via-dark-surface/35 to-transparent" />
+          <div className="relative z-10 max-w-xl">
+            <span className="rounded-full bg-lime-accent px-3 py-1.5 font-mono text-label-sm uppercase text-on-lime-accent">
+              Komoditas prioritas
+            </span>
+            <p className="mt-4 text-title-lg md:text-headline-sm">
+              Pantau harga hasil panen dengan informasi pasar yang lebih jelas.
+            </p>
+          </div>
         </div>
         <PriceTable items={prices.slice(0, 5)} />
       </section>
 
       <section className="mx-auto grid w-full max-w-[1280px] grid-cols-1 gap-gutter-md px-8 pb-section md:grid-cols-3">
-        <Link href="/bandingkan" className="rounded-lg bg-lime-accent p-gutter-xl text-on-lime-accent transition-colors duration-150 ease-out hover:brightness-95">
-          <h3 className="text-title-lg">Bandingkan harga antar pasar →</h3>
-          <p className="mt-2 text-body-md">Lihat selisih harga pasar Anda dengan pasar lain.</p>
+        <Link href="/bandingkan" className="group relative isolate flex min-h-[300px] flex-col justify-end overflow-hidden rounded-lg bg-forest-green p-gutter-xl text-white">
+          <Image
+            src="/pembanding-harga.jpg"
+            alt="Petani memeriksa tanaman untuk membandingkan hasil pertanian"
+            fill
+            sizes="(min-width: 768px) 33vw, 100vw"
+            className="object-cover transition-transform duration-300 group-hover:scale-105"
+          />
+          <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-dark-surface/90 via-dark-surface/35 to-transparent" />
+          <div className="relative z-10">
+            <h3 className="text-title-lg">Bandingkan harga antar pasar →</h3>
+            <p className="mt-2 text-body-md text-white/85">Lihat selisih harga pasar Anda dengan pasar lain.</p>
+          </div>
         </Link>
-        <Link href="/panduan" className="rounded-lg bg-light-surface-container-low p-gutter-xl transition-colors duration-150 ease-out hover:bg-light-surface-container">
+        <Link href="/panduan" className="flex min-h-[300px] flex-col justify-end rounded-lg bg-light-surface-container-low p-gutter-xl transition-colors duration-150 ease-out hover:bg-light-surface-container">
+          <span className="mb-auto font-mono text-label-sm uppercase tracking-wide text-forest-green">Panduan TaniInfo</span>
           <h3 className="text-title-lg">Cara menggunakan TaniInfo →</h3>
           <p className="mt-2 text-body-md text-light-on-surface-variant">Tiga langkah membaca harga dan menghubungi pembeli.</p>
         </Link>
-        <Link href="/mitra" className="rounded-lg bg-dark-surface p-gutter-xl text-white transition-colors duration-150 ease-out hover:bg-dark-surface-container">
-          <h3 className="text-title-lg">Mitra pembeli terverifikasi →</h3>
-          <p className="mt-2 text-body-md text-dark-on-surface-variant">{buyers.length} mitra siap dihubungi lewat WhatsApp.</p>
+        <Link href="/mitra" className="group relative isolate flex min-h-[300px] flex-col justify-end overflow-hidden rounded-lg bg-dark-surface p-gutter-xl text-white">
+          <Image
+            src="/mitra-pembeli.jpg"
+            alt="Fasilitas mitra pembeli hasil pertanian"
+            fill
+            sizes="(min-width: 768px) 33vw, 100vw"
+            className="object-cover transition-transform duration-300 group-hover:scale-105"
+          />
+          <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-dark-surface/90 via-dark-surface/35 to-transparent" />
+          <div className="relative z-10">
+            <h3 className="text-title-lg">Mitra pembeli terverifikasi →</h3>
+            <p className="mt-2 text-body-md text-white/85">{buyers.length} mitra siap dihubungi lewat WhatsApp.</p>
+          </div>
         </Link>
       </section>
     </SiteShell>
