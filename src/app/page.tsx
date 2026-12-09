@@ -31,7 +31,7 @@ export default async function BerandaPage() {
             transformOrigin: "center bottom",
           }}
         />
-        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-dark-surface/90 via-dark-surface/35 to-dark-surface/15" />
+        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-dark-surface/90 via-dark-surface/35 to-dark-surface/35" />
         <div className="relative z-10 mx-auto w-full max-w-[1280px] px-8 pb-16 pt-28 md:pb-24">
           <span className="inline-flex rounded-full border border-white/35 bg-dark-surface/35 px-4 py-2 font-mono text-label-sm uppercase tracking-wide backdrop-blur-sm">
             Informasi harga &amp; pemasaran hasil pertanian

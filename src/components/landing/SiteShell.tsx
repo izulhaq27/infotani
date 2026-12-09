@@ -11,13 +11,21 @@ export default function SiteShell({
 }) {
   return (
     <div className="relative flex min-h-screen flex-col bg-light-surface">
-      <header className="absolute inset-x-0 top-0 z-20 bg-forest-green/85 text-white backdrop-blur-sm">
+      <header className="absolute inset-x-0 top-0 z-20">
         <nav
           aria-label="Navigasi utama"
           className="mx-auto flex w-full max-w-[1280px] flex-wrap items-center justify-between gap-gutter-md px-8 py-6"
         >
-          <Link href="/" className="text-headline-sm tracking-tight">TaniInfo.</Link>
-          <PublicNav waHref={taniWaHref("Halo TaniInfo, saya ingin cek harga hasil panen.")} />
+          <Link
+            href="/"
+            className={`text-headline-sm tracking-tight ${heroUnderHeader ? "text-white" : "text-light-on-surface"}`}
+          >
+            TaniInfo.
+          </Link>
+          <PublicNav
+            waHref={taniWaHref("Halo TaniInfo, saya ingin cek harga hasil panen.")}
+            lightBackground={!heroUnderHeader}
+          />
         </nav>
       </header>
 
