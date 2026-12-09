@@ -5,6 +5,7 @@ import { isValidObjectId } from "mongoose";
 import { z } from "zod";
 import { auth } from "@/auth";
 import { connectDB } from "@/lib/mongodb";
+import { normalizeWa } from "@/lib/wa";
 import { Price } from "@/models/Price";
 import { Buyer } from "@/models/Buyer";
 
@@ -42,6 +43,9 @@ export async function savePrice(fd: FormData): Promise<ActionResult> {
   const user = await getUser();
   if (!user) return { ok: false, message: "Sesi berakhir. Silakan masuk lagi." };
 
+  const id = String(fd.get("id") ?? "").trim();
+  if (id && !isValidObjectId(id)) return { ok: false, message: "ID harga tidak valid." };
+
   const rawPrice = String(fd.get("price") ?? "").trim();
   const parsed = priceSchema.safeParse({
     commodity: fd.get("commodity"),
@@ -66,7 +70,10 @@ export async function savePrice(fd: FormData): Promise<ActionResult> {
 
   const d = parsed.data;
   const data = {
+    commodity: d.commodity,
     category: d.category,
+    region: d.region,
+    market: d.market,
     unit: d.unit,
     isAvailable: d.isAvailable,
     price: d.isAvailable ? d.price : undefined,
@@ -77,30 +84,161 @@ export async function savePrice(fd: FormData): Promise<ActionResult> {
 
   try {
     await connectDB();
-    const existing = await Price.findOne({
+    const existing = id
+      ? await Price.findById(id)
+      : await Price.findOne({
+          commodity: d.commodity,
+          region: d.region,
+          market: d.market,
+        });
+
+    if (id && !existing) return { ok: false, message: "Data harga tidak ditemukan." };
+
+    const duplicate = await Price.findOne({
       commodity: d.commodity,
       region: d.region,
       market: d.market,
+      ...(existing ? { _id: { $ne: existing._id } } : {}),
     });
+    if (duplicate) {
+      return {
+        ok: false,
+        message: "Harga untuk komoditas, wilayah, dan pasar tersebut sudah ada.",
+      };
+    }
 
     if (existing) {
       existing.set(data);
       await existing.save();
     } else {
-      await Price.create({ commodity: d.commodity, region: d.region, market: d.market, ...data });
+      await Price.create(data);
     }
-  } catch (e) {
-    return { ok: false, message: e instanceof Error ? e.message : "Gagal menyimpan data." };
+  } catch (error) {
+    console.error("Gagal menyimpan harga:", error);
+    return { ok: false, message: "Gagal menyimpan data harga. Silakan coba lagi." };
   }
 
-  revalidatePath("/admin");
-  revalidatePath("/");
+  revalidatePricePaths();
   return {
     ok: true,
     message: d.isAvailable
       ? "Harga tersimpan."
       : "Ditandai tidak tersedia. Tidak ada harga yang ditampilkan.",
   };
+}
+
+export async function deletePrice(id: string): Promise<ActionResult> {
+  const user = await getUser();
+  if (!user) return { ok: false, message: "Sesi berakhir. Silakan masuk lagi." };
+  if (user.role !== "admin") {
+    return { ok: false, message: "Hanya admin yang boleh menghapus data harga." };
+  }
+  if (!isValidObjectId(id)) return { ok: false, message: "ID harga tidak valid." };
+
+  try {
+    await connectDB();
+    const deleted = await Price.findByIdAndDelete(id);
+    if (!deleted) return { ok: false, message: "Data harga tidak ditemukan." };
+  } catch (error) {
+    console.error("Gagal menghapus harga:", error);
+    return { ok: false, message: "Gagal menghapus data harga. Silakan coba lagi." };
+  }
+
+  revalidatePricePaths();
+  return { ok: true, message: "Data harga berhasil dihapus." };
+}
+
+const buyerSchema = z.object({
+  name: z.string().trim().min(2, "Nama mitra wajib diisi"),
+  region: z.string().trim().min(2, "Wilayah wajib diisi"),
+  address: z.string().trim().min(5, "Alamat wajib diisi"),
+  commodities: z.array(z.string().trim().min(2)).max(30, "Maksimal 30 komoditas"),
+  minVolumeKg: z.number().finite().min(0, "Volume minimum tidak boleh negatif"),
+  operatingHours: z.string().trim().max(100, "Jam operasional terlalu panjang"),
+  whatsapp: z.string().regex(/^62\d{8,13}$/, "Nomor WhatsApp tidak valid"),
+});
+
+export async function saveBuyer(fd: FormData): Promise<ActionResult> {
+  const user = await getUser();
+  if (!user) return { ok: false, message: "Sesi berakhir. Silakan masuk lagi." };
+  if (user.role !== "admin") {
+    return { ok: false, message: "Hanya admin yang boleh mengelola data mitra." };
+  }
+
+  const id = String(fd.get("id") ?? "").trim();
+  if (id && !isValidObjectId(id)) return { ok: false, message: "ID mitra tidak valid." };
+  const rawVolume = String(fd.get("minVolumeKg") ?? "").trim();
+  const commodities = String(fd.get("commodities") ?? "")
+    .split(/[,\n]/)
+    .map((commodity) => commodity.trim())
+    .filter(Boolean);
+  const parsed = buyerSchema.safeParse({
+    name: fd.get("name"),
+    region: fd.get("region"),
+    address: fd.get("address"),
+    commodities: [...new Set(commodities)],
+    minVolumeKg: rawVolume === "" ? 0 : Number(rawVolume),
+    operatingHours: fd.get("operatingHours") ?? "",
+    whatsapp: normalizeWa(String(fd.get("whatsapp") ?? "")),
+  });
+
+  if (!parsed.success) {
+    const errors: Record<string, string> = {};
+    for (const issue of parsed.error.issues) {
+      const key = String(issue.path[0] ?? "form");
+      if (!errors[key]) errors[key] = issue.message;
+    }
+    return { ok: false, message: "Periksa kembali isian mitra.", errors };
+  }
+
+  try {
+    await connectDB();
+    const buyer = id ? await Buyer.findById(id) : new Buyer({ status: "pending" });
+    if (!buyer) return { ok: false, message: "Mitra tidak ditemukan." };
+
+    buyer.set(parsed.data);
+    await buyer.save();
+  } catch (error) {
+    console.error("Gagal menyimpan mitra:", error);
+    return { ok: false, message: "Gagal menyimpan data mitra. Silakan coba lagi." };
+  }
+
+  revalidateBuyerPaths();
+  return { ok: true, message: id ? "Data mitra berhasil diperbarui." : "Mitra berhasil ditambahkan." };
+}
+
+export async function deleteBuyer(id: string): Promise<ActionResult> {
+  const user = await getUser();
+  if (!user) return { ok: false, message: "Sesi berakhir. Silakan masuk lagi." };
+  if (user.role !== "admin") {
+    return { ok: false, message: "Hanya admin yang boleh menghapus data mitra." };
+  }
+  if (!isValidObjectId(id)) return { ok: false, message: "ID mitra tidak valid." };
+
+  try {
+    await connectDB();
+    const deleted = await Buyer.findByIdAndDelete(id);
+    if (!deleted) return { ok: false, message: "Mitra tidak ditemukan." };
+  } catch (error) {
+    console.error("Gagal menghapus mitra:", error);
+    return { ok: false, message: "Gagal menghapus data mitra. Silakan coba lagi." };
+  }
+
+  revalidateBuyerPaths();
+  return { ok: true, message: "Data mitra berhasil dihapus." };
+}
+
+function revalidatePricePaths() {
+  revalidatePath("/admin");
+  revalidatePath("/");
+  revalidatePath("/harga");
+  revalidatePath("/bandingkan");
+}
+
+function revalidateBuyerPaths() {
+  revalidatePath("/admin");
+  revalidatePath("/");
+  revalidatePath("/mitra");
 }
 
 export async function approveBuyer(input: {
@@ -135,8 +273,7 @@ export async function approveBuyer(input: {
     return { ok: false, message: e instanceof Error ? e.message : "Gagal menyetujui mitra." };
   }
 
-  revalidatePath("/admin");
-  revalidatePath("/");
+  revalidateBuyerPaths();
   return { ok: true, message: "Mitra disetujui dan ditayangkan." };
 }
 

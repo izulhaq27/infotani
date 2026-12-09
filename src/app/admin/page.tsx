@@ -2,8 +2,9 @@ import { auth } from "@/auth";
 import { connectDB } from "@/lib/mongodb";
 import { Price } from "@/models/Price";
 import { Buyer } from "@/models/Buyer";
-import { formatRupiah, formatUpdate, isStale, priceStatus } from "@/lib/price-utils";
-import PriceForm from "@/components/admin/PriceForm";
+import { formatUpdate, isStale } from "@/lib/price-utils";
+import PriceManager from "@/components/admin/PriceManager";
+import BuyerManager, { type ManagedBuyer } from "@/components/admin/BuyerManager";
 import BuyerQueue, { type BuyerItem } from "@/components/admin/BuyerQueue";
 
 export const dynamic = "force-dynamic";
@@ -11,6 +12,7 @@ export const dynamic = "force-dynamic";
 type PriceRow = {
   _id: unknown;
   commodity: string;
+  category: string;
   region: string;
   market: string;
   unit: string;
@@ -28,13 +30,9 @@ type BuyerRow = {
   address: string;
   commodities?: string[];
   minVolumeKg?: number;
+  operatingHours?: string;
   whatsapp: string;
-};
-
-const toneClass = {
-  ok: "bg-lime-accent text-on-lime-accent",
-  warning: "bg-light-warning-container text-light-on-warning-container",
-  neutral: "bg-light-surface-container text-light-on-surface-variant",
+  status: "pending" | "verified" | "rejected";
 };
 
 function MetricCard(props: { label: string; value: string; note: string }) {
@@ -50,14 +48,16 @@ function MetricCard(props: { label: string; value: string; note: string }) {
 export default async function AdminPage() {
   const session = await auth();
   const userName = session?.user?.name ?? "";
+  const userRole = session?.user?.role;
 
   await connectDB();
 
-  const [prices, verifiedCount, pendingRaw] = await Promise.all([
+  const [prices, allBuyerRaw] = await Promise.all([
     Price.find().sort({ priceDate: -1 }).lean() as unknown as Promise<PriceRow[]>,
-    Buyer.countDocuments({ status: "verified" }),
-    Buyer.find({ status: "pending" }).sort({ createdAt: 1 }).lean() as unknown as Promise<BuyerRow[]>,
+    Buyer.find().sort({ createdAt: -1 }).lean() as unknown as Promise<BuyerRow[]>,
   ]);
+  const pendingRaw = allBuyerRaw.filter((buyer) => buyer.status === "pending");
+  const verifiedCount = allBuyerRaw.filter((buyer) => buyer.status === "verified").length;
 
   const pendingBuyers: BuyerItem[] = pendingRaw.map((b) => ({
     id: String(b._id),
@@ -67,6 +67,30 @@ export default async function AdminPage() {
     commodities: b.commodities ?? [],
     minVolumeKg: b.minVolumeKg ?? 0,
     whatsapp: b.whatsapp,
+  }));
+  const managedBuyers: ManagedBuyer[] = allBuyerRaw.map((b) => ({
+    id: String(b._id),
+    name: b.name,
+    region: b.region,
+    address: b.address,
+    commodities: b.commodities ?? [],
+    minVolumeKg: b.minVolumeKg ?? 0,
+    operatingHours: b.operatingHours ?? "",
+    whatsapp: b.whatsapp,
+    status: b.status,
+  }));
+  const managedPrices = prices.map((price) => ({
+    id: String(price._id),
+    commodity: price.commodity,
+    category: price.category,
+    region: price.region,
+    market: price.market,
+    unit: price.unit,
+    isAvailable: price.isAvailable,
+    price: price.price,
+    source: price.source,
+    pic: price.pic,
+    priceDate: new Date(price.priceDate).toISOString(),
   }));
   const pendingCount = pendingBuyers.length;
 
@@ -135,70 +159,13 @@ export default async function AdminPage() {
           </p>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[820px] text-left">
-            <thead>
-              <tr className="border-b border-light-outline-variant text-label-sm font-mono uppercase text-light-on-surface-variant">
-                <th className="py-3 pr-4 font-medium">Komoditas</th>
-                <th className="py-3 pr-4 font-medium">Wilayah / Pasar</th>
-                <th className="py-3 pr-4 font-medium">Harga</th>
-                <th className="py-3 pr-4 font-medium">Sumber</th>
-                <th className="py-3 pr-4 font-medium">PJ &amp; Update</th>
-                <th className="py-3 font-medium">Status Data</th>
-              </tr>
-            </thead>
-            <tbody>
-              {prices.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="py-8 text-center text-body-md text-light-on-surface-variant">
-                    Belum ada data harga.
-                  </td>
-                </tr>
-              )}
-              {prices.map((p) => {
-                const status = priceStatus(p);
-                return (
-                  <tr key={String(p._id)} className="border-b border-light-outline-variant last:border-0">
-                    <td className="py-4 pr-4">
-                      <p className="text-title-md">{p.commodity}</p>
-                      <p className="text-body-sm text-light-on-surface-variant">per {p.unit}</p>
-                    </td>
-                    <td className="py-4 pr-4">
-                      <p className="text-body-md">{p.market}</p>
-                      <p className="text-body-sm text-light-on-surface-variant">{p.region}</p>
-                    </td>
-                    <td className="py-4 pr-4 font-mono text-body-md">
-                      {p.isAvailable && p.price != null ? formatRupiah(p.price) : "—"}
-                    </td>
-                    <td className="py-4 pr-4 text-body-md">{p.source}</td>
-                    <td className="py-4 pr-4 text-body-md">
-                      {p.pic} • {formatUpdate(p.priceDate)}
-                    </td>
-                    <td className="py-4">
-                      <span className={`inline-flex rounded-full px-3 py-1 text-label-sm font-mono ${toneClass[status.tone]}`}>
-                        {status.label}
-                      </span>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <section id="form-harga" className="rounded-lg border border-light-outline-variant bg-light-surface p-gutter-lg flex flex-col gap-gutter-md">
-        <div>
-          <h2 className="text-headline-sm">Tambah atau Perbarui Harga</h2>
-          <p className="text-body-md text-light-on-surface-variant">
-            Tombol Simpan nonaktif otomatis jika kolom Sumber Data Wajib masih kosong.
-          </p>
-        </div>
-        <PriceForm
+        <PriceManager
+          prices={managedPrices}
           defaultPic={userName}
           commodities={commodityNames}
           regions={regionNames}
           markets={marketNames}
+          canDelete={userRole === "admin"}
         />
       </section>
 
@@ -216,6 +183,21 @@ export default async function AdminPage() {
           <BuyerQueue buyers={pendingBuyers} />
         </div>
       </section>
+
+      {userRole === "admin" && (
+        <section
+          id="kelola-mitra"
+          className="rounded-lg border border-light-outline-variant bg-light-surface p-gutter-lg flex flex-col gap-gutter-md"
+        >
+          <div>
+            <h2 className="text-headline-sm">Kelola Data Mitra Pembeli</h2>
+            <p className="text-body-md text-light-on-surface-variant">
+              Tambahkan, ubah, atau hapus mitra. Mitra baru masuk antrean verifikasi.
+            </p>
+          </div>
+          <BuyerManager buyers={managedBuyers} />
+        </section>
+      )}
     </>
   );
 }
