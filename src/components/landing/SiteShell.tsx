@@ -4,20 +4,14 @@ import { taniWaHref } from "@/lib/public-data";
 
 export default function SiteShell({
   children,
-  overlayHeader = false,
+  heroUnderHeader = false,
 }: {
   children: React.ReactNode;
-  overlayHeader?: boolean;
+  heroUnderHeader?: boolean;
 }) {
   return (
     <div className="relative flex min-h-screen flex-col bg-light-surface">
-      <header
-        className={
-          overlayHeader
-            ? "absolute inset-x-0 top-0 z-20 bg-dark-surface/20 text-white backdrop-blur-sm"
-            : "bg-forest-green text-white"
-        }
-      >
+      <header className="absolute inset-x-0 top-0 z-20 bg-dark-surface/55 text-white backdrop-blur-sm">
         <nav
           aria-label="Navigasi utama"
           className="mx-auto flex w-full max-w-[1280px] flex-wrap items-center justify-between gap-gutter-md px-8 py-6"
@@ -27,7 +21,7 @@ export default function SiteShell({
         </nav>
       </header>
 
-      <main className="flex-1">{children}</main>
+      <main className={heroUnderHeader ? "flex-1" : "flex-1 pt-3 sm:pt-0"}>{children}</main>
 
       <footer className="border-t border-light-outline-variant">
         <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-gutter-md px-8 py-gutter-xl">

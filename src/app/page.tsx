@@ -16,7 +16,7 @@ export default async function BerandaPage() {
   ];
 
   return (
-    <SiteShell overlayHeader>
+    <SiteShell heroUnderHeader>
       <section className="relative isolate flex min-h-[560px] items-end overflow-hidden bg-forest-green text-white md:min-h-[680px]">
         <Image
           src="/sawah-taniinfo.jpg"
