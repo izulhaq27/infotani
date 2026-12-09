@@ -23,6 +23,7 @@ export default function PublicNav({
   const [isOpen, setIsOpen] = useState(false);
   const defaultText = lightBackground ? "text-light-on-surface" : "text-white";
   const activeText = lightBackground ? "text-light-on-surface" : "text-lime-accent";
+  const menuBackground = lightBackground ? "bg-light-surface" : "bg-forest-green";
 
   return (
     <div className="relative flex items-center">
@@ -39,7 +40,7 @@ export default function PublicNav({
 
       <div
         id="public-navigation-links"
-        className={`${isOpen ? "flex" : "hidden"} absolute right-0 top-full z-30 mt-3 min-w-60 flex-col gap-1.5 text-label-lg md:static md:mt-0 md:flex md:min-w-0 md:flex-row md:items-center md:gap-x-gutter-lg md:gap-y-2`}
+        className={`${isOpen ? "flex" : "hidden"} fixed inset-x-0 bottom-0 top-[82px] z-30 flex-col gap-5 overflow-y-auto px-8 py-8 text-body-lg ${menuBackground} md:static md:inset-auto md:mt-0 md:flex md:min-w-0 md:flex-row md:items-center md:gap-x-gutter-lg md:gap-y-2 md:overflow-visible md:bg-transparent md:p-0 md:text-label-lg`}
       >
         {links.map((l) => {
           const active = l.href === "/" ? path === "/" : path.startsWith(l.href);
