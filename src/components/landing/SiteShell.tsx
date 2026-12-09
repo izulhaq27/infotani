@@ -11,7 +11,7 @@ export default function SiteShell({
 }) {
   return (
     <div className="relative flex min-h-screen flex-col bg-light-surface">
-      <header className="absolute inset-x-0 top-0 z-20 bg-dark-surface/55 text-white backdrop-blur-sm">
+      <header className="absolute inset-x-0 top-0 z-20 bg-forest-green/85 text-white backdrop-blur-sm">
         <nav
           aria-label="Navigasi utama"
           className="mx-auto flex w-full max-w-[1280px] flex-wrap items-center justify-between gap-gutter-md px-8 py-6"
