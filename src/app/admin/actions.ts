@@ -563,6 +563,236 @@ export async function updateMarketListingStatus(
   return { ok: true, message: input.status === "sold" ? "Penawaran ditandai terjual." : "Penawaran disembunyikan." };
 }
 
+const marketListingUpdateSchema = z
+  .object({
+    farmerName: z.string().trim().min(2, "Nama petani wajib diisi").max(100),
+    whatsapp: z.string().regex(/^62\d{8,13}$/, "Nomor WhatsApp tidak valid"),
+    commodity: z.string().trim().min(2, "Nama komoditas wajib diisi").max(100),
+    category: z.enum(["padi-beras", "hortikultura", "palawija"], {
+      message: "Pilih kategori komoditas",
+    }),
+    volume: z.number().finite().min(0.1, "Jumlah panen minimal 0,1"),
+    unit: z.enum(["kg", "kuintal"]),
+    minPurchase: z.number().finite().min(0.1, "Minimal pembelian minimal 0,1"),
+    price: z.number().finite().min(1, "Harga harus lebih dari 0"),
+    region: z.string().trim().min(2, "Wilayah wajib diisi").max(100),
+    harvestDate: z.iso.date("Tanggal panen tidak valid"),
+  })
+  .refine((value) => value.minPurchase <= value.volume, {
+    message: "Minimal pembelian tidak boleh melebihi jumlah panen",
+    path: ["minPurchase"],
+  });
+
+export async function updateMarketListing(fd: FormData): Promise<ActionResult> {
+  const user = await getUser();
+  if (!user) return { ok: false, message: "Sesi berakhir. Silakan masuk lagi." };
+  if (user.role !== "admin") {
+    return { ok: false, message: "Hanya admin yang boleh mengubah penawaran." };
+  }
+
+  const id = String(fd.get("id") ?? "").trim();
+  if (!isValidObjectId(id)) return { ok: false, message: "ID penawaran tidak valid." };
+  const parsed = marketListingUpdateSchema.safeParse({
+    farmerName: fd.get("farmerName"),
+    whatsapp: normalizeWa(String(fd.get("whatsapp") ?? "")),
+    commodity: fd.get("commodity"),
+    category: fd.get("category"),
+    volume: Number(fd.get("volume")),
+    unit: fd.get("unit"),
+    minPurchase: Number(fd.get("minPurchase")),
+    price: Number(fd.get("price")),
+    region: fd.get("region"),
+    harvestDate: fd.get("harvestDate"),
+  });
+  if (!parsed.success) {
+    return { ok: false, message: parsed.error.issues[0]?.message ?? "Periksa kembali data penawaran." };
+  }
+
+  try {
+    await connectDB();
+    const listing = await MarketListing.findById(id);
+    if (!listing) return { ok: false, message: "Penawaran tidak ditemukan." };
+    listing.set({
+      ...parsed.data,
+      harvestDate: new Date(`${parsed.data.harvestDate}T00:00:00.000Z`),
+    });
+    await listing.save();
+  } catch (error) {
+    console.error("Gagal memperbarui penawaran hasil panen:", error);
+    return { ok: false, message: "Gagal memperbarui penawaran. Silakan coba lagi." };
+  }
+
+  revalidateMarketPaths();
+  return { ok: true, message: "Informasi penawaran berhasil diperbarui." };
+}
+
+export async function deleteMarketListing(id: string): Promise<ActionResult> {
+  const user = await getUser();
+  if (!user) return { ok: false, message: "Sesi berakhir. Silakan masuk lagi." };
+  if (user.role !== "admin") {
+    return { ok: false, message: "Hanya admin yang boleh menghapus penawaran." };
+  }
+  if (!isValidObjectId(id)) return { ok: false, message: "ID penawaran tidak valid." };
+
+  try {
+    await connectDB();
+    const deleted = await MarketListing.findByIdAndDelete(id);
+    if (!deleted) return { ok: false, message: "Penawaran tidak ditemukan." };
+  } catch (error) {
+    console.error("Gagal menghapus penawaran hasil panen:", error);
+    return { ok: false, message: "Gagal menghapus penawaran. Silakan coba lagi." };
+  }
+
+  revalidateMarketPaths();
+  return { ok: true, message: "Penawaran berhasil dihapus." };
+}
+
+const farmerSubscriptionContactSchema = z.object({
+  farmerName: z.string().trim().min(2, "Nama petani wajib diisi").max(100),
+  whatsapp: z.string().regex(/^62\d{8,13}$/, "Nomor WhatsApp tidak valid"),
+});
+
+const farmerSubscriptionPackageSchema = z.object({
+  packageName: z.string().trim().min(2, "Nama paket wajib diisi").max(80),
+  price: z.number().finite().min(0, "Harga tidak boleh negatif"),
+  durationDays: z.number().int().min(1, "Durasi minimal 1 hari").max(3650),
+  listingLimit: z.number().int().positive().nullable(),
+});
+
+const createFarmerSubscriptionSchema = z.object({
+  farmerName: z.string().trim().min(2, "Nama petani wajib diisi").max(100),
+  whatsapp: z.string().regex(/^62\d{8,13}$/, "Nomor WhatsApp tidak valid"),
+  packageId: z.string().refine(isValidObjectId, "Pilih paket langganan yang valid."),
+});
+
+export async function createFarmerSubscription(fd: FormData): Promise<ActionResult> {
+  const user = await getUser();
+  if (!user) return { ok: false, message: "Sesi berakhir. Silakan masuk lagi." };
+  if (user.role !== "admin") {
+    return { ok: false, message: "Hanya admin yang boleh membuat permintaan langganan." };
+  }
+
+  const parsed = createFarmerSubscriptionSchema.safeParse({
+    farmerName: fd.get("farmerName"),
+    whatsapp: normalizeWa(String(fd.get("whatsapp") ?? "")),
+    packageId: String(fd.get("packageId") ?? ""),
+  });
+  if (!parsed.success) {
+    return { ok: false, message: parsed.error.issues[0]?.message ?? "Periksa kembali data langganan." };
+  }
+
+  try {
+    await connectDB();
+    const subscriptionPackage = await SubscriptionPackage.findOne({
+      _id: parsed.data.packageId,
+      isActive: true,
+    });
+    if (!subscriptionPackage) return { ok: false, message: "Paket tidak aktif atau tidak ditemukan." };
+
+    const existing = await FarmerSubscription.exists({
+      whatsapp: parsed.data.whatsapp,
+      packageId: subscriptionPackage._id,
+      status: "pending",
+    });
+    if (existing) return { ok: false, message: "Permintaan paket ini untuk nomor tersebut masih menunggu pembayaran." };
+
+    await FarmerSubscription.create({
+      farmerName: parsed.data.farmerName,
+      whatsapp: parsed.data.whatsapp,
+      packageId: subscriptionPackage._id,
+      packageName: subscriptionPackage.name,
+      price: subscriptionPackage.price,
+      durationDays: subscriptionPackage.durationDays,
+      listingLimit: subscriptionPackage.listingLimit,
+      status: "pending",
+    });
+  } catch (error) {
+    console.error("Gagal membuat permintaan langganan dari admin:", error);
+    return { ok: false, message: "Gagal membuat permintaan langganan. Silakan coba lagi." };
+  }
+
+  revalidateMarketPaths();
+  return { ok: true, message: "Permintaan langganan berhasil ditambahkan dan menunggu pembayaran." };
+}
+
+export async function updateFarmerSubscription(fd: FormData): Promise<ActionResult> {
+  const user = await getUser();
+  if (!user) return { ok: false, message: "Sesi berakhir. Silakan masuk lagi." };
+  if (user.role !== "admin") {
+    return { ok: false, message: "Hanya admin yang boleh mengubah langganan petani." };
+  }
+
+  const id = String(fd.get("id") ?? "").trim();
+  if (!isValidObjectId(id)) return { ok: false, message: "ID langganan tidak valid." };
+  const contact = farmerSubscriptionContactSchema.safeParse({
+    farmerName: fd.get("farmerName"),
+    whatsapp: normalizeWa(String(fd.get("whatsapp") ?? "")),
+  });
+  if (!contact.success) {
+    return { ok: false, message: contact.error.issues[0]?.message ?? "Periksa kembali data petani." };
+  }
+
+  try {
+    await connectDB();
+    const subscription = await FarmerSubscription.findById(id);
+    if (!subscription) return { ok: false, message: "Data langganan tidak ditemukan." };
+    if (subscription.status !== "pending") {
+      return { ok: false, message: "Hanya permintaan yang menunggu pembayaran yang dapat diedit." };
+    }
+
+    const rawListingLimit = String(fd.get("listingLimit") ?? "").trim();
+    const packageData = farmerSubscriptionPackageSchema.safeParse({
+      packageName: fd.get("packageName"),
+      price: Number(fd.get("price")),
+      durationDays: Number(fd.get("durationDays")),
+      listingLimit: rawListingLimit === "" ? null : Number(rawListingLimit),
+    });
+    if (!packageData.success) {
+      return { ok: false, message: packageData.error.issues[0]?.message ?? "Periksa kembali detail paket." };
+    }
+
+    subscription.farmerName = contact.data.farmerName;
+    subscription.whatsapp = contact.data.whatsapp;
+    subscription.set(packageData.data);
+    await subscription.save();
+  } catch (error) {
+    console.error("Gagal memperbarui langganan petani:", error);
+    return { ok: false, message: "Gagal memperbarui langganan. Silakan coba lagi." };
+  }
+
+  revalidateMarketPaths();
+  return { ok: true, message: "Data langganan berhasil diperbarui." };
+}
+
+export async function deleteFarmerSubscription(id: string): Promise<ActionResult> {
+  const user = await getUser();
+  if (!user) return { ok: false, message: "Sesi berakhir. Silakan masuk lagi." };
+  if (user.role !== "admin") {
+    return { ok: false, message: "Hanya admin yang boleh menghapus permintaan langganan." };
+  }
+  if (!isValidObjectId(id)) return { ok: false, message: "ID langganan tidak valid." };
+
+  try {
+    await connectDB();
+    const subscription = await FarmerSubscription.findById(id);
+    if (!subscription) return { ok: false, message: "Data langganan tidak ditemukan." };
+    if (subscription.status === "active") {
+      return { ok: false, message: "Langganan aktif tidak dapat dihapus. Biarkan masa aktif berakhir agar riwayat penawaran tetap terjaga." };
+    }
+    const hasListings = await MarketListing.exists({ subscriptionId: id });
+    if (hasListings) {
+      return { ok: false, message: "Langganan memiliki riwayat penawaran dan tidak dapat dihapus." };
+    }
+    await subscription.deleteOne();
+  } catch (error) {
+    console.error("Gagal menghapus data langganan petani:", error);
+    return { ok: false, message: "Gagal menghapus data langganan. Silakan coba lagi." };
+  }
+
+  revalidateMarketPaths();
+  return { ok: true, message: "Data langganan berhasil dihapus." };
+}
+
 function revalidateMarketPaths() {
   revalidatePath("/admin");
   revalidatePath("/admin/pasar");

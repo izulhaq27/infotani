@@ -2,9 +2,11 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { connectDB } from "@/lib/mongodb";
 import { FarmerSubscription } from "@/models/FarmerSubscription";
+import { SubscriptionPackage } from "@/models/SubscriptionPackage";
 import FarmerSubscriptionManager, {
   type ManagedFarmerSubscription,
 } from "@/components/admin/FarmerSubscriptionManager";
+import type { PublicSubscriptionPackage } from "@/lib/market-data";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +30,27 @@ export default async function AdminLanggananPetaniPage() {
   if ((session?.user as { role?: string } | undefined)?.role !== "admin") redirect("/admin");
 
   await connectDB();
-  const rows = (await FarmerSubscription.find().sort({ createdAt: -1 }).lean()) as unknown as FarmerSubscriptionRow[];
+  const [rows, packageRows] = await Promise.all([
+    FarmerSubscription.find().sort({ createdAt: -1 }).lean() as unknown as Promise<FarmerSubscriptionRow[]>,
+    SubscriptionPackage.find({ isActive: true }).sort({ price: 1 }).lean() as unknown as Promise<
+      Array<{
+        _id: unknown;
+        name: string;
+        description?: string;
+        price: number;
+        durationDays: number;
+        listingLimit?: number | null;
+      }>
+    >,
+  ]);
+  const packages: PublicSubscriptionPackage[] = packageRows.map((subscriptionPackage) => ({
+    id: String(subscriptionPackage._id),
+    name: subscriptionPackage.name,
+    description: subscriptionPackage.description ?? "",
+    price: subscriptionPackage.price,
+    durationDays: subscriptionPackage.durationDays,
+    listingLimit: subscriptionPackage.listingLimit ?? null,
+  }));
   const subscriptions: ManagedFarmerSubscription[] = rows.map((subscription) => ({
     id: String(subscription._id),
     farmerName: subscription.farmerName,
@@ -46,14 +68,16 @@ export default async function AdminLanggananPetaniPage() {
 
   return (
     <>
-      <header>
-        <h1 className="text-headline-sm">Langganan Petani</h1>
-        <p className="text-body-md text-light-on-surface-variant">
-          Cocokkan permintaan dengan percakapan WhatsApp dan transaksi masuk. Konfirmasikan pembayaran sebelum mengaktifkan masa langganan.
-        </p>
+      <header className="flex flex-wrap items-end justify-between gap-gutter-md">
+        <div>
+          <h1 className="text-headline-sm">Langganan Petani</h1>
+          <p className="text-body-md text-light-on-surface-variant">
+            Cocokkan permintaan dengan percakapan WhatsApp dan transaksi masuk. Konfirmasikan pembayaran sebelum mengaktifkan masa langganan.
+          </p>
+        </div>
       </header>
       <section className="rounded-lg border border-light-outline-variant bg-light-surface p-gutter-lg">
-        <FarmerSubscriptionManager subscriptions={subscriptions} />
+        <FarmerSubscriptionManager subscriptions={subscriptions} packages={packages} />
       </section>
     </>
   );

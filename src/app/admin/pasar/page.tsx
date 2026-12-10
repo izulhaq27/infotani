@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { connectDB } from "@/lib/mongodb";
@@ -22,6 +23,7 @@ type MarketListingRow = {
   photoUrl?: string;
   status: ManagedMarketListing["status"];
   reviewNote?: string;
+  createdAt: Date;
 };
 
 export default async function AdminPasarPage() {
@@ -45,15 +47,21 @@ export default async function AdminPasarPage() {
     photoUrl: listing.hasPhoto ? `/api/pasar/foto/${String(listing._id)}` : listing.photoUrl ?? "",
     status: listing.status,
     reviewNote: listing.reviewNote ?? "",
+    createdAt: new Date(listing.createdAt).toISOString(),
   }));
 
   return (
     <>
-      <header>
-        <h1 className="text-headline-sm">Penawaran Hasil Panen</h1>
-        <p className="text-body-md text-light-on-surface-variant">
-          Periksa detail penawaran dan status langganan sebelum menyetujui. Penawaran hanya tayang selama langganan petani masih aktif.
-        </p>
+      <header className="flex flex-wrap items-end justify-between gap-gutter-md">
+        <div>
+          <h1 className="text-headline-sm">Penawaran Hasil Panen</h1>
+          <p className="text-body-md text-light-on-surface-variant">
+            Periksa detail penawaran dan status langganan sebelum menyetujui. Penawaran hanya tayang selama langganan petani masih aktif.
+          </p>
+        </div>
+        <Link href="/pasar/jual" className="rounded-full bg-lime-accent px-5 py-3 text-label-lg text-on-lime-accent hover:brightness-95">
+          Buat penawaran
+        </Link>
       </header>
       <section className="rounded-lg border border-light-outline-variant bg-light-surface p-gutter-lg">
         <MarketListingManager listings={listings} />

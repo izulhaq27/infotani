@@ -1,12 +1,16 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type FormEvent } from "react";
 import {
   approveMarketListing,
+  deleteMarketListing,
   rejectMarketListing,
+  updateMarketListing,
   updateMarketListingStatus,
   type ActionResult,
 } from "@/app/admin/actions";
+import AdminDateFilter from "@/components/admin/AdminDateFilter";
+import { adminDateLabel, matchesAdminDate, type AdminDatePeriod } from "@/lib/admin-date";
 import { waLink } from "@/lib/wa";
 
 export type ManagedMarketListing = {
@@ -24,6 +28,7 @@ export type ManagedMarketListing = {
   photoUrl: string;
   status: "pending" | "approved" | "rejected" | "sold" | "inactive";
   reviewNote: string;
+  createdAt: string;
 };
 
 const currencyFormat = new Intl.NumberFormat("id-ID", {
@@ -32,6 +37,8 @@ const currencyFormat = new Intl.NumberFormat("id-ID", {
   maximumFractionDigits: 0,
 });
 const numberFormat = new Intl.NumberFormat("id-ID");
+const inputClass =
+  "rounded-sm border border-light-outline-variant bg-white px-3 py-2 text-body-sm outline-none focus:border-forest-green";
 
 const statusLabel: Record<ManagedMarketListing["status"], string> = {
   pending: "Menunggu verifikasi",
@@ -41,10 +48,92 @@ const statusLabel: Record<ManagedMarketListing["status"], string> = {
   inactive: "Tidak aktif",
 };
 
-function ListingCard({ listing }: { listing: ManagedMarketListing }) {
+function ListingEditForm({
+  listing,
+  onCancel,
+  onSaved,
+}: {
+  listing: ManagedMarketListing;
+  onCancel: () => void;
+  onSaved: (result: ActionResult) => void;
+}) {
+  const [pending, startTransition] = useTransition();
+  const [result, setResult] = useState<ActionResult | null>(null);
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    startTransition(async () => {
+      const response = await updateMarketListing(formData);
+      setResult(response);
+      if (response.ok) onSaved(response);
+    });
+  }
+
+  return (
+    <form onSubmit={submit} className="grid grid-cols-1 gap-gutter-sm border-t border-light-outline-variant pt-gutter-md md:grid-cols-2">
+      <input type="hidden" name="id" value={listing.id} />
+      <label className="flex flex-col gap-1 text-label-sm">Nama petani
+        <input name="farmerName" required defaultValue={listing.farmerName} className={inputClass} />
+      </label>
+      <label className="flex flex-col gap-1 text-label-sm">WhatsApp
+        <input name="whatsapp" type="tel" required defaultValue={listing.whatsapp} className={inputClass} />
+      </label>
+      <label className="flex flex-col gap-1 text-label-sm">Komoditas
+        <input name="commodity" required defaultValue={listing.commodity} className={inputClass} />
+      </label>
+      <label className="flex flex-col gap-1 text-label-sm">Kategori
+        <select name="category" defaultValue={listing.category} className={inputClass}>
+          <option value="padi-beras">Padi &amp; beras</option>
+          <option value="hortikultura">Hortikultura</option>
+          <option value="palawija">Palawija</option>
+        </select>
+      </label>
+      <label className="flex flex-col gap-1 text-label-sm">Jumlah panen
+        <input name="volume" type="number" min="0.1" step="0.1" required defaultValue={listing.volume} className={inputClass} />
+      </label>
+      <label className="flex flex-col gap-1 text-label-sm">Satuan
+        <select name="unit" defaultValue={listing.unit} className={inputClass}>
+          <option value="kg">kg</option>
+          <option value="kuintal">kuintal</option>
+        </select>
+      </label>
+      <label className="flex flex-col gap-1 text-label-sm">Harga per satuan (Rp)
+        <input name="price" type="number" min="1" step="1" required defaultValue={listing.price} className={inputClass} />
+      </label>
+      <label className="flex flex-col gap-1 text-label-sm">Minimal pembelian
+        <input name="minPurchase" type="number" min="0.1" step="0.1" required defaultValue={listing.minPurchase} className={inputClass} />
+      </label>
+      <label className="flex flex-col gap-1 text-label-sm">Wilayah
+        <input name="region" required defaultValue={listing.region} className={inputClass} />
+      </label>
+      <label className="flex flex-col gap-1 text-label-sm">Perkiraan tanggal panen
+        <input name="harvestDate" type="date" required defaultValue={listing.harvestDate.slice(0, 10)} className={inputClass} />
+      </label>
+      <div className="flex flex-wrap gap-gutter-sm md:col-span-2">
+        <button type="submit" disabled={pending} className="rounded-full bg-lime-accent px-4 py-2 text-label-sm text-on-lime-accent disabled:opacity-40">
+          {pending ? "Menyimpan…" : "Simpan perubahan"}
+        </button>
+        <button type="button" onClick={onCancel} disabled={pending} className="rounded-full border border-light-outline-variant px-4 py-2 text-label-sm">
+          Batal
+        </button>
+        {result && !result.ok && <p role="status" className="text-body-sm text-red-700">{result.message}</p>}
+      </div>
+    </form>
+  );
+}
+
+function ListingCard({
+  listing,
+  onDeleted,
+}: {
+  listing: ManagedMarketListing;
+  onDeleted: (result: ActionResult) => void;
+}) {
   const [pending, startTransition] = useTransition();
   const [note, setNote] = useState("");
   const [result, setResult] = useState<ActionResult | null>(null);
+  const [editing, setEditing] = useState(false);
 
   function approve() {
     startTransition(async () => setResult(await approveMarketListing(listing.id)));
@@ -58,6 +147,15 @@ function ListingCard({ listing }: { listing: ManagedMarketListing }) {
     startTransition(async () => setResult(await updateMarketListingStatus({ id: listing.id, status })));
   }
 
+  function remove() {
+    if (!window.confirm("Hapus penawaran ini? Jika penawaran pernah tayang, kuota langganan yang terpakai tidak dikembalikan.")) return;
+    startTransition(async () => {
+      const response = await deleteMarketListing(listing.id);
+      setResult(response);
+      if (response.ok) onDeleted(response);
+    });
+  }
+
   return (
     <article className="flex flex-col gap-gutter-md rounded-md border border-light-outline-variant bg-white p-gutter-lg">
       <div className="flex flex-wrap items-start justify-between gap-gutter-md">
@@ -69,6 +167,15 @@ function ListingCard({ listing }: { listing: ManagedMarketListing }) {
           {statusLabel[listing.status]}
         </span>
       </div>
+      <p className="text-body-sm text-light-on-surface-variant">Diajukan: {adminDateLabel(listing.createdAt)}</p>
+      {editing ? (
+        <ListingEditForm
+          listing={listing}
+          onCancel={() => setEditing(false)}
+          onSaved={(response) => { setEditing(false); setResult(response); }}
+        />
+      ) : (
+        <>
       <p className="text-body-md">
         {currencyFormat.format(listing.price)} / {listing.unit} · {numberFormat.format(listing.volume)} {listing.unit}
         {" "}· minimum {numberFormat.format(listing.minPurchase)} {listing.unit}
@@ -113,6 +220,18 @@ function ListingCard({ listing }: { listing: ManagedMarketListing }) {
           <input value={note} onChange={(event) => setNote(event.target.value)} maxLength={300} className="rounded-sm border border-light-outline-variant px-3 py-2 text-body-sm outline-none focus:border-forest-green" />
         </label>
       )}
+        </>
+      )}
+      {!editing && (
+        <div className="flex flex-wrap gap-gutter-sm">
+          <button type="button" onClick={() => setEditing(true)} disabled={pending} className="rounded-full border border-light-outline-variant px-4 py-2 text-label-sm disabled:opacity-40">
+            Edit
+          </button>
+          <button type="button" onClick={remove} disabled={pending} className="rounded-full border border-red-200 px-4 py-2 text-label-sm text-red-700 disabled:opacity-40">
+            Hapus
+          </button>
+        </div>
+      )}
       {result && <p role="status" className={`text-body-sm ${result.ok ? "text-forest-green" : "text-red-700"}`}>{result.message}</p>}
     </article>
   );
@@ -120,15 +239,25 @@ function ListingCard({ listing }: { listing: ManagedMarketListing }) {
 
 export default function MarketListingManager({ listings }: { listings: ManagedMarketListing[] }) {
   const [filter, setFilter] = useState("pending");
-  const visibleListings = filter === "all" ? listings : listings.filter((listing) => listing.status === filter);
+  const [datePeriod, setDatePeriod] = useState<AdminDatePeriod>("all");
+  const [selectedDate, setSelectedDate] = useState("");
+  const statusFilteredListings = filter === "all" ? listings : listings.filter((listing) => listing.status === filter);
+  const visibleListings = statusFilteredListings.filter((listing) =>
+    matchesAdminDate(listing.createdAt, datePeriod, selectedDate)
+  );
   const counts = {
     pending: listings.filter((listing) => listing.status === "pending").length,
     approved: listings.filter((listing) => listing.status === "approved").length,
     all: listings.length,
   };
+  const todayCount = listings.filter((listing) => matchesAdminDate(listing.createdAt, "today", "")).length;
+  const yesterdayCount = listings.filter((listing) => matchesAdminDate(listing.createdAt, "yesterday", "")).length;
 
   return (
     <div className="flex flex-col gap-gutter-lg">
+      <p className="text-body-sm text-light-on-surface-variant">
+        Penawaran masuk: {todayCount} hari ini · {yesterdayCount} kemarin · {listings.length} total.
+      </p>
       <div className="flex flex-wrap gap-2">
         {(["pending", "approved", "all"] as const).map((value) => (
           <button key={value} type="button" onClick={() => setFilter(value)} aria-pressed={filter === value} className={`rounded-full px-4 py-2 text-label-sm ${filter === value ? "bg-forest-green text-white" : "border border-light-outline-variant hover:bg-light-surface-container-low"}`}>
@@ -136,13 +265,29 @@ export default function MarketListingManager({ listings }: { listings: ManagedMa
           </button>
         ))}
       </div>
+      <AdminDateFilter
+        period={datePeriod}
+        selectedDate={selectedDate}
+        onPeriodChange={setDatePeriod}
+        onDateChange={setSelectedDate}
+      />
       {visibleListings.length === 0 ? (
         <p className="rounded-md bg-light-surface-container-low p-gutter-lg text-body-md text-light-on-surface-variant">
-          Tidak ada penawaran pada status ini.
+          {datePeriod === "custom" && !selectedDate
+            ? "Pilih tanggal pada kalender untuk melihat penawaran."
+            : "Tidak ada penawaran pada status dan tanggal ini."}
         </p>
       ) : (
         <div className="grid grid-cols-1 gap-gutter-md xl:grid-cols-2">
-          {visibleListings.map((listing) => <ListingCard key={listing.id} listing={listing} />)}
+          {visibleListings.map((listing) => (
+            <ListingCard
+              key={listing.id}
+              listing={listing}
+              onDeleted={(response) => {
+                if (response.ok) setFilter("all");
+              }}
+            />
+          ))}
         </div>
       )}
     </div>
