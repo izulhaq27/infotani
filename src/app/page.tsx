@@ -42,12 +42,20 @@ export default async function BerandaPage() {
           <p className="mt-gutter-lg max-w-[620px] text-body-lg text-white/85">
             Temukan informasi harga komoditas beserta sumber, wilayah, dan tanggal pembaruan untuk membantu mengambil keputusan.
           </p>
-          <Link
-            href="/harga"
-            className="mt-gutter-xl inline-flex rounded-full bg-lime-accent px-7 py-4 text-label-lg text-on-lime-accent transition-colors duration-150 ease-out hover:brightness-95"
-          >
-            Cek harga hari ini <span aria-hidden="true" className="ml-2">→</span>
-          </Link>
+          <div className="mt-gutter-xl flex flex-wrap gap-gutter-md">
+            <Link
+              href="/pasar"
+              className="inline-flex rounded-full bg-lime-accent px-7 py-4 text-label-lg text-on-lime-accent transition-colors duration-150 ease-out hover:brightness-95"
+            >
+              Lihat pasar hasil panen <span aria-hidden="true" className="ml-2">→</span>
+            </Link>
+            <Link
+              href="/harga"
+              className="inline-flex rounded-full border border-white/50 px-7 py-4 text-label-lg text-white transition-colors duration-150 ease-out hover:bg-white/10"
+            >
+              Cek harga acuan
+            </Link>
+          </div>
         </div>
       </section>
 
@@ -58,6 +66,48 @@ export default async function BerandaPage() {
             <p className="text-body-md text-light-on-surface-variant">{s.l}</p>
           </div>
         ))}
+      </section>
+
+      <section aria-labelledby="panduan-pembeli" className="mx-auto w-full max-w-[1280px] px-8 pb-section">
+        <div className="grid grid-cols-1 gap-gutter-xl rounded-xl bg-light-surface-container-low p-gutter-lg md:grid-cols-[0.8fr_1.2fr] md:p-gutter-xl">
+          <div className="flex flex-col items-start">
+            <p className="font-mono text-label-sm uppercase tracking-wide text-forest-green">Untuk pembeli</p>
+            <h2 id="panduan-pembeli" className="mt-2 text-[26px] font-medium leading-[32px] md:text-[36px] md:leading-[44px]">
+              Cari panen, lalu sepakati langsung dengan petani.
+            </h2>
+            <p className="mt-gutter-md text-body-md text-light-on-surface-variant">
+              TaniInfo membantu menemukan penawaran. Pembelian, pembayaran, dan pengiriman diatur langsung dengan penjual.
+            </p>
+            <Link
+              href="/pasar"
+              className="mt-gutter-lg inline-flex rounded-full bg-forest-green px-6 py-3 text-label-lg text-white transition-colors hover:brightness-110"
+            >
+              Lihat pasar <span aria-hidden="true" className="ml-2">→</span>
+            </Link>
+          </div>
+          <ol className="grid grid-cols-1 gap-gutter-md sm:grid-cols-3">
+            {[
+              {
+                title: "Cari penawaran",
+                body: "Pilih komoditas dan wilayah. Perhatikan satuan harga, stok, minimal pembelian, dan perkiraan panen.",
+              },
+              {
+                title: "Tanya petani",
+                body: "Hubungi penjual lewat WhatsApp untuk mengecek ketersediaan dan menyampaikan jumlah yang Anda butuhkan.",
+              },
+              {
+                title: "Sepakati detail",
+                body: "Pastikan kualitas, harga akhir, lokasi, pengiriman, penimbangan, dan cara pembayaran sebelum bertransaksi.",
+              },
+            ].map((step, index) => (
+              <li key={step.title} className="rounded-lg border border-light-outline-variant bg-white p-gutter-md">
+                <p className="font-mono text-label-sm text-forest-green">LANGKAH {index + 1}</p>
+                <h3 className="mt-2 text-title-md">{step.title}</h3>
+                <p className="mt-2 text-body-sm text-light-on-surface-variant">{step.body}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
       </section>
 
       <section className="mx-auto w-full max-w-[1280px] px-8 pb-section">

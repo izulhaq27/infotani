@@ -84,7 +84,13 @@ export default function MarketCatalog({ listings }: { listings: MarketListingIte
       ) : (
         <div className="grid grid-cols-1 gap-gutter-md md:grid-cols-2 xl:grid-cols-3">
           {filtered.map((listing) => {
-            const message = `Halo ${listing.farmerName}, saya menemukan penawaran ${listing.commodity} di TaniInfo. Apakah stok ${numberFormat.format(listing.volume)} ${listing.unit} dengan harga ${currencyFormat.format(listing.price)}/${listing.unit} masih tersedia?`;
+            const message = [
+              `Halo ${listing.farmerName}, saya tertarik dengan penawaran ${listing.commodity} di TaniInfo.`,
+              `Di katalog tercantum stok ${numberFormat.format(listing.volume)} ${listing.unit}, harga ${currencyFormat.format(listing.price)}/${listing.unit}, minimal pembelian ${numberFormat.format(listing.minPurchase)} ${listing.unit}, dan perkiraan panen ${new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeZone: "Asia/Jakarta" }).format(new Date(listing.harvestDate))}.`,
+              "Mohon konfirmasi apakah stok dan harga tersebut masih berlaku.",
+              "Jumlah yang saya butuhkan: [isi jumlah dan satuan].",
+              "Mohon informasikan juga kualitas/grade, lokasi serah terima atau pengiriman beserta biayanya, waktu panen, cara penimbangan, dan metode pembayaran.",
+            ].join("\n\n");
             return (
               <article key={listing.id} className="flex flex-col overflow-hidden rounded-lg border border-light-outline-variant bg-white">
                 {listing.photoUrl ? (
@@ -138,7 +144,7 @@ export default function MarketCatalog({ listings }: { listings: MarketListingIte
                     rel="noopener noreferrer"
                     className="mt-auto inline-flex w-fit rounded-full bg-forest-green px-5 py-2.5 text-label-lg text-white transition-colors hover:brightness-110"
                   >
-                    Pesan via WhatsApp
+                    Tanya petani via WhatsApp
                   </a>
                 </div>
               </article>
