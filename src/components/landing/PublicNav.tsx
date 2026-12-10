@@ -10,6 +10,7 @@ const links = [
   { href: "/bandingkan", label: "Bandingkan" },
   { href: "/panduan", label: "Panduan" },
   { href: "/mitra", label: "Mitra pembeli" },
+  { href: "/pasar", label: "Pasar" },
 ];
 
 export default function PublicNav({

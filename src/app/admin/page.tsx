@@ -2,6 +2,8 @@ import Link from "next/link";
 import { connectDB } from "@/lib/mongodb";
 import { Price } from "@/models/Price";
 import { Buyer } from "@/models/Buyer";
+import { MarketListing } from "@/models/MarketListing";
+import { FarmerSubscription } from "@/models/FarmerSubscription";
 import { formatUpdate, isStale } from "@/lib/price-utils";
 
 export const dynamic = "force-dynamic";
@@ -36,6 +38,10 @@ export default async function AdminPage() {
     Price.find().sort({ priceDate: -1 }).lean() as unknown as Promise<PriceRow[]>,
     Buyer.find().select({ status: 1 }).lean() as unknown as Promise<BuyerRow[]>,
   ]);
+  const [listings, subscriptions] = await Promise.all([
+    MarketListing.find().select({ status: 1 }).lean() as unknown as Promise<{ status: string }[]>,
+    FarmerSubscription.find().select({ status: 1 }).lean() as unknown as Promise<{ status: string }[]>,
+  ]);
   const commodityNames = [...new Set(prices.map((price) => price.commodity))];
   const regionNames = [...new Set(prices.map((price) => price.region))];
   const withSource = prices.filter((price) => price.source && price.pic).length;
@@ -43,6 +49,8 @@ export default async function AdminPage() {
   const staleCount = prices.filter((price) => price.isAvailable && isStale(price.priceDate)).length;
   const pendingCount = buyers.filter((buyer) => buyer.status === "pending").length;
   const verifiedCount = buyers.filter((buyer) => buyer.status === "verified").length;
+  const pendingListingCount = listings.filter((listing) => listing.status === "pending").length;
+  const pendingSubscriptionCount = subscriptions.filter((subscription) => subscription.status === "pending").length;
   const lastUpdate = prices.length ? formatUpdate(prices[0].priceDate) : "-";
 
   const today = new Intl.DateTimeFormat("id-ID", {
@@ -70,7 +78,7 @@ export default async function AdminPage() {
         </Link>
       </header>
 
-      <section aria-label="Metrik utama operasional" className="grid grid-cols-1 gap-gutter-md sm:grid-cols-2 xl:grid-cols-4">
+      <section aria-label="Metrik utama operasional" className="grid grid-cols-1 gap-gutter-md sm:grid-cols-2 xl:grid-cols-5">
         <MetricCard
           label="Total Komoditas Aktif"
           value={`${commodityNames.length} Komoditas`}
@@ -90,6 +98,11 @@ export default async function AdminPage() {
           label="Mitra Terverifikasi"
           value={`${verifiedCount} Mitra Aktif`}
           note={`${pendingCount} menunggu pengecekan identitas`}
+        />
+        <MetricCard
+          label="Pasar Hasil Panen"
+          value={`${pendingListingCount} Penawaran`}
+          note={`${pendingSubscriptionCount} permintaan langganan menunggu pembayaran`}
         />
       </section>
 
@@ -113,6 +126,38 @@ export default async function AdminPage() {
             {pendingCount} mitra menunggu pengecekan identitas, lokasi gudang, dan nomor WhatsApp.
           </p>
           <span className="mt-4 inline-block text-label-lg text-forest-green">Buka antrean verifikasi →</span>
+        </Link>
+      </section>
+      <section className="grid grid-cols-1 gap-gutter-md md:grid-cols-3">
+        <Link
+          href="/admin/pasar"
+          className="rounded-lg border border-light-outline-variant bg-light-surface p-gutter-lg transition-colors hover:bg-light-surface-container-low"
+        >
+          <h2 className="text-title-lg">Kelola Penawaran Panen</h2>
+          <p className="mt-2 text-body-md text-light-on-surface-variant">
+            Verifikasi penawaran petani dan perbarui status stok.
+          </p>
+          <span className="mt-4 inline-block text-label-lg text-forest-green">Buka katalog admin →</span>
+        </Link>
+        <Link
+          href="/admin/pasar/langganan"
+          className="rounded-lg border border-light-outline-variant bg-light-surface p-gutter-lg transition-colors hover:bg-light-surface-container-low"
+        >
+          <h2 className="text-title-lg">Permintaan Langganan</h2>
+          <p className="mt-2 text-body-md text-light-on-surface-variant">
+            Konfirmasi pembayaran melalui WhatsApp, lalu aktifkan langganan petani.
+          </p>
+          <span className="mt-4 inline-block text-label-lg text-forest-green">Buka permintaan →</span>
+        </Link>
+        <Link
+          href="/admin/pasar/paket"
+          className="rounded-lg border border-light-outline-variant bg-light-surface p-gutter-lg transition-colors hover:bg-light-surface-container-low"
+        >
+          <h2 className="text-title-lg">Atur Paket Langganan</h2>
+          <p className="mt-2 text-body-md text-light-on-surface-variant">
+            Buat, edit harga, durasi, batas penawaran, dan status paket.
+          </p>
+          <span className="mt-4 inline-block text-label-lg text-forest-green">Kelola paket →</span>
         </Link>
       </section>
     </>

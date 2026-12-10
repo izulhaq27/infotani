@@ -1,5 +1,13 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Pasar hasil panen
+
+- Pembeli dapat mencari penawaran yang sudah disetujui admin di `/pasar` dan menghubungi petani melalui WhatsApp.
+- Petani memilih paket langganan, mengirim permintaan melalui WhatsApp admin, lalu menunggu admin mencocokkan pembayaran dan mengaktifkan langganan.
+- Nomor WhatsApp dari langganan aktif digunakan saat mengirim penawaran. Penawaran ditampilkan setelah admin menyetujuinya dan disembunyikan saat masa langganan berakhir.
+- Admin mengelola paket di `/admin/pasar/paket`, permintaan pembayaran/langganan di `/admin/pasar/langganan`, dan penawaran hasil panen di `/admin/pasar`.
+- Pembayaran masih dikonfirmasi manual melalui WhatsApp; TaniInfo belum memproses pembayaran otomatis. Atur nomor WhatsApp admin melalui `TANIINFO_WA_NUMBER`.
+
 ## Getting Started
 
 First, run the development server:

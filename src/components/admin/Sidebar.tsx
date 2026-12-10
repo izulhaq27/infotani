@@ -6,6 +6,9 @@ const items: { href: string; label: string; adminOnly?: boolean }[] = [
   { href: "/admin/harga", label: "Kelola Harga" },
   { href: "/admin/verifikasi", label: "Verifikasi Mitra", adminOnly: true },
   { href: "/admin/mitra", label: "Kelola Data Mitra", adminOnly: true },
+  { href: "/admin/pasar", label: "Penawaran Hasil Panen", adminOnly: true },
+  { href: "/admin/pasar/langganan", label: "Langganan Petani", adminOnly: true },
+  { href: "/admin/pasar/paket", label: "Paket Langganan", adminOnly: true },
 ];
 
 export default function Sidebar({
