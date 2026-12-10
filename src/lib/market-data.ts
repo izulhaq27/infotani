@@ -16,6 +16,7 @@ export type MarketListingItem = {
   harvestDate: string;
   whatsapp: string;
   photoUrl: string;
+  hasPhoto?: boolean;
 };
 
 export type PublicSubscriptionPackage = {
@@ -39,6 +40,7 @@ type MarketListingRow = {
   region: string;
   harvestDate: Date;
   whatsapp: string;
+  hasPhoto?: boolean;
   photoUrl?: string;
 };
 
@@ -83,7 +85,8 @@ export async function getPublicMarketListings(): Promise<MarketListingItem[]> {
     region: listing.region,
     harvestDate: new Date(listing.harvestDate).toISOString(),
     whatsapp: listing.whatsapp,
-    photoUrl: listing.photoUrl ?? "",
+    photoUrl: listing.hasPhoto ? `/api/pasar/foto/${String(listing._id)}` : listing.photoUrl ?? "",
+    hasPhoto: listing.hasPhoto ?? false,
   }));
 }
 

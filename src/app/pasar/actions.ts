@@ -100,9 +100,6 @@ const listingSchema = z
     price: z.number().finite().min(1, "Harga harus lebih dari 0"),
     region: z.string().trim().min(2, "Wilayah wajib diisi").max(100),
     harvestDate: z.iso.date("Tanggal panen tidak valid"),
-    photoUrl: z
-      .union([z.literal(""), z.url("Tautan foto tidak valid").max(500)])
-      .refine((value) => !value || /^https?:\/\//i.test(value), "Tautan foto harus menggunakan HTTP atau HTTPS"),
   })
   .refine((value) => value.minPurchase <= value.volume, {
     message: "Minimal pembelian tidak boleh melebihi jumlah panen",
@@ -121,11 +118,45 @@ export async function submitMarketListing(formData: FormData): Promise<PublicAct
     price: Number(formData.get("price")),
     region: formData.get("region"),
     harvestDate: formData.get("harvestDate"),
-    photoUrl: String(formData.get("photoUrl") ?? "").trim(),
   });
 
   if (!parsed.success) {
     return { ok: false, message: parsed.error.issues[0]?.message ?? "Periksa kembali data penawaran." };
+  }
+
+  const uploadedPhoto = formData.get("photo");
+  if (!(uploadedPhoto instanceof File) || !uploadedPhoto.name || uploadedPhoto.size === 0) {
+    return { ok: false, message: "Foto hasil panen wajib diunggah." };
+  }
+  if (uploadedPhoto.size > 2 * 1024 * 1024) {
+    return { ok: false, message: "Ukuran foto maksimal 2 MB." };
+  }
+
+  const extension = uploadedPhoto.name.toLowerCase().split(".").pop();
+  const isJpeg = uploadedPhoto.type === "image/jpeg" && ["jpg", "jpeg"].includes(extension ?? "");
+  const isPng = uploadedPhoto.type === "image/png" && extension === "png";
+  if (!isJpeg && !isPng) {
+    return { ok: false, message: "Format foto harus JPG, JPEG, atau PNG." };
+  }
+
+  let photoData: Buffer;
+  try {
+    photoData = Buffer.from(await uploadedPhoto.arrayBuffer());
+  } catch (error) {
+    console.error("Gagal membaca foto penawaran:", error);
+    return { ok: false, message: "Foto gagal dibaca. Silakan pilih ulang berkas JPG atau PNG." };
+  }
+  const hasJpegSignature =
+    photoData.length >= 3 &&
+    photoData[0] === 0xff &&
+    photoData[1] === 0xd8 &&
+    photoData[2] === 0xff;
+  const pngSignature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+  const hasPngSignature =
+    photoData.length >= pngSignature.length &&
+    pngSignature.every((byte, index) => photoData[index] === byte);
+  if ((isJpeg && !hasJpegSignature) || (isPng && !hasPngSignature)) {
+    return { ok: false, message: "Isi file tidak sesuai dengan format foto yang dipilih." };
   }
 
   try {
@@ -148,7 +179,10 @@ export async function submitMarketListing(formData: FormData): Promise<PublicAct
     await MarketListing.create({
       ...parsed.data,
       harvestDate: new Date(`${parsed.data.harvestDate}T00:00:00.000Z`),
-      photoUrl: parsed.data.photoUrl || "",
+      hasPhoto: true,
+      photoData,
+      photoContentType: uploadedPhoto.type,
+      photoUrl: "",
       subscriptionId: subscription._id,
       status: "pending",
     });

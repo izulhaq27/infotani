@@ -73,8 +73,14 @@ export default function FarmerListingForm() {
         <input name="harvestDate" type="date" required className={inputClass} />
       </label>
       <label className="flex flex-col gap-1 text-label-lg md:col-span-2">
-        Tautan foto hasil panen (opsional)
-        <input name="photoUrl" type="url" maxLength={500} placeholder="https://..." className={inputClass} />
+        Foto hasil panen (JPG, JPEG, atau PNG; maksimal 2 MB)
+        <input
+          name="photo"
+          type="file"
+          accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+          required
+          className={`${inputClass} file:mr-3 file:rounded-full file:border-0 file:bg-forest-green file:px-4 file:py-2 file:text-label-sm file:text-white`}
+        />
       </label>
       <p className="text-body-sm text-light-on-surface-variant md:col-span-2">
         Penawaran akan diperiksa admin sebelum tampil. Transaksi dan kesepakatan harga dilakukan langsung dengan pembeli.

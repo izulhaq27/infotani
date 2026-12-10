@@ -2,7 +2,7 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Pasar hasil panen
 
-- Pembeli dapat mencari penawaran yang sudah disetujui admin di `/pasar` dan menghubungi petani melalui WhatsApp.
+- Pembeli dapat mencari penawaran yang sudah disetujui admin di `/pasar` dan menghubungi petani melalui WhatsApp. Foto penawaran JPG/PNG hingga 2 MB disimpan bersama data penawaran di MongoDB.
 - Petani memilih paket langganan, mengirim permintaan melalui WhatsApp admin, lalu menunggu admin mencocokkan pembayaran dan mengaktifkan langganan.
 - Nomor WhatsApp dari langganan aktif digunakan saat mengirim penawaran. Penawaran ditampilkan setelah admin menyetujuinya dan disembunyikan saat masa langganan berakhir.
 - Admin mengelola paket di `/admin/pasar/paket`, permintaan pembayaran/langganan di `/admin/pasar/langganan`, dan penawaran hasil panen di `/admin/pasar`.

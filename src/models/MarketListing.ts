@@ -16,6 +16,9 @@ const marketListingSchema = new Schema(
     region: { type: String, required: true, trim: true },
     harvestDate: { type: Date, required: true },
     whatsapp: { type: String, required: true },
+    hasPhoto: { type: Boolean, default: false },
+    photoData: { type: Buffer, select: false },
+    photoContentType: { type: String, enum: ["image/jpeg", "image/png", ""], default: "" },
     photoUrl: { type: String, default: "" },
     subscriptionId: {
       type: Schema.Types.ObjectId,

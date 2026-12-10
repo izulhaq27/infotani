@@ -18,6 +18,7 @@ type MarketListingRow = {
   region: string;
   harvestDate: Date;
   whatsapp: string;
+  hasPhoto?: boolean;
   photoUrl?: string;
   status: ManagedMarketListing["status"];
   reviewNote?: string;
@@ -41,7 +42,7 @@ export default async function AdminPasarPage() {
     region: listing.region,
     harvestDate: new Date(listing.harvestDate).toISOString(),
     whatsapp: listing.whatsapp,
-    photoUrl: listing.photoUrl ?? "",
+    photoUrl: listing.hasPhoto ? `/api/pasar/foto/${String(listing._id)}` : listing.photoUrl ?? "",
     status: listing.status,
     reviewNote: listing.reviewNote ?? "",
   }));
