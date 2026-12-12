@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
 
 export default function ScrollReveal({
   children,
@@ -9,6 +10,7 @@ export default function ScrollReveal({
   children: React.ReactNode;
   className: string;
 }) {
+  const pathname = usePathname();
   const mainRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -27,7 +29,8 @@ export default function ScrollReveal({
         for (const entry of entries) {
           if (entry.isIntersecting) {
             entry.target.setAttribute("data-scroll-revealed", "true");
-            observer.unobserve(entry.target);
+          } else {
+            entry.target.removeAttribute("data-scroll-revealed");
           }
         }
       },
@@ -52,10 +55,10 @@ export default function ScrollReveal({
         target.removeAttribute("data-scroll-revealed");
       }
     };
-  }, []);
+  }, [pathname]);
 
   return (
-    <main ref={mainRef} className={className}>
+    <main key={pathname} ref={mainRef} className={`${className} public-page-enter`}>
       {children}
     </main>
   );
