@@ -21,6 +21,7 @@ export default function SubscriptionRequestForm({
 }) {
   const [pending, startTransition] = useTransition();
   const [result, setResult] = useState<PublicActionResult | null>(null);
+  const [selectedPackage, setSelectedPackage] = useState<PublicSubscriptionPackage | null>(null);
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -31,51 +32,106 @@ export default function SubscriptionRequestForm({
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-gutter-md rounded-lg border border-light-outline-variant bg-white p-gutter-lg">
-      <label className="flex flex-col gap-1 text-label-lg">
-        Nama petani
-        <input name="farmerName" required minLength={2} maxLength={100} className={inputClass} />
-      </label>
-      <label className="flex flex-col gap-1 text-label-lg">
-        Nomor WhatsApp aktif
-        <input name="whatsapp" type="tel" required placeholder="08xxxxxxxxxx" className={inputClass} />
-      </label>
-      <label className="flex flex-col gap-1 text-label-lg">
-        Paket langganan
-        <select name="packageId" required defaultValue="" className={inputClass}>
-          <option value="" disabled>Pilih paket</option>
-          {packages.map((subscriptionPackage) => (
-            <option key={subscriptionPackage.id} value={subscriptionPackage.id}>
-              {subscriptionPackage.name} — {currencyFormat.format(subscriptionPackage.price)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <p className="text-body-sm text-light-on-surface-variant">
-        Permintaan akan dicatat, lalu WhatsApp admin terbuka dengan ringkasan paket. Langganan baru aktif setelah admin mengonfirmasi pembayaran.
-      </p>
-      <button
-        type="submit"
-        disabled={pending || !whatsappAvailable || packages.length === 0}
-        className="w-fit rounded-full bg-lime-accent px-6 py-3 text-label-lg text-on-lime-accent transition-colors hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        {pending ? "Membuat permintaan…" : "Lanjut ke WhatsApp admin"}
-      </button>
-      {!whatsappAvailable && (
-        <p role="status" className="text-body-sm text-red-700">
-          Nomor WhatsApp admin belum dikonfigurasi. Silakan hubungi pengelola TaniInfo.
-        </p>
-      )}
-      {result && (
-        <div role="status" className={`flex flex-col gap-2 text-body-sm ${result.ok ? "text-forest-green" : "text-red-700"}`}>
-          <p>{result.message}</p>
-          {result.ok && result.waHref && (
-            <a href={result.waHref} target="_blank" rel="noopener noreferrer" className="w-fit font-semibold underline underline-offset-4">
-              Buka WhatsApp admin
-            </a>
-          )}
+    <div className="flex flex-col gap-gutter-lg">
+      <section aria-labelledby="judul-pilihan-paket">
+        <div className="mb-gutter-md">
+          <h2 id="judul-pilihan-paket" className="text-title-lg">Pilih paket yang sesuai</h2>
+          <p className="mt-1 text-body-sm text-light-on-surface-variant">
+            Bandingkan harga dan masa aktif. Formulir pengajuan akan muncul setelah memilih paket.
+          </p>
         </div>
+        <div className="grid grid-cols-1 gap-gutter-md md:grid-cols-2">
+          {packages.map((subscriptionPackage) => (
+            <article
+              key={subscriptionPackage.id}
+              className={`flex flex-col gap-gutter-md rounded-lg border bg-white p-gutter-lg ${
+                selectedPackage?.id === subscriptionPackage.id
+                  ? "border-forest-green ring-1 ring-forest-green"
+                  : "border-light-outline-variant"
+              }`}
+            >
+              <div>
+                <h3 className="text-title-lg">{subscriptionPackage.name}</h3>
+                <p className="mt-1 text-body-sm text-light-on-surface-variant">
+                  {subscriptionPackage.description || "Akses untuk menawarkan hasil panen di katalog TaniInfo."}
+                </p>
+              </div>
+              <p className="text-headline-sm">{currencyFormat.format(subscriptionPackage.price)}</p>
+              <p className="text-body-sm text-light-on-surface-variant">
+                {subscriptionPackage.durationDays} hari · {subscriptionPackage.listingLimit ? `${subscriptionPackage.listingLimit} penawaran` : "Tanpa batas penawaran"}
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedPackage(subscriptionPackage);
+                  setResult(null);
+                }}
+                aria-pressed={selectedPackage?.id === subscriptionPackage.id}
+                className="mt-auto w-fit rounded-full bg-forest-green px-5 py-2.5 text-label-lg text-white transition-colors hover:brightness-110"
+              >
+                {selectedPackage?.id === subscriptionPackage.id ? "Paket dipilih" : "Pilih paket ini"}
+              </button>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      {selectedPackage && (
+        <form onSubmit={onSubmit} className="flex flex-col gap-gutter-md rounded-lg border border-light-outline-variant bg-light-surface-container-low p-gutter-lg">
+          <div className="flex flex-wrap items-start justify-between gap-gutter-md">
+            <div>
+              <h2 className="text-title-lg">Data pengajuan langganan</h2>
+              <p className="mt-1 text-body-sm text-light-on-surface-variant">
+                Paket {selectedPackage.name} · {currencyFormat.format(selectedPackage.price)}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedPackage(null);
+                setResult(null);
+              }}
+              className="text-label-lg underline underline-offset-4"
+            >
+              Ganti paket
+            </button>
+          </div>
+          <input type="hidden" name="packageId" value={selectedPackage.id} />
+          <label className="flex flex-col gap-1 text-label-lg">
+            Nama petani
+            <input name="farmerName" required minLength={2} maxLength={100} className={inputClass} />
+          </label>
+          <label className="flex flex-col gap-1 text-label-lg">
+            Nomor WhatsApp aktif
+            <input name="whatsapp" type="tel" required placeholder="08xxxxxxxxxx" className={inputClass} />
+          </label>
+          <p className="text-body-sm text-light-on-surface-variant">
+            Permintaan akan dicatat, lalu WhatsApp admin terbuka dengan ringkasan paket. Langganan baru aktif setelah admin mengonfirmasi pembayaran.
+          </p>
+          <button
+            type="submit"
+            disabled={pending || !whatsappAvailable}
+            className="w-fit rounded-full bg-lime-accent px-6 py-3 text-label-lg text-on-lime-accent transition-colors hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {pending ? "Membuat permintaan…" : "Lanjut ke WhatsApp admin"}
+          </button>
+          {!whatsappAvailable && (
+            <p role="status" className="text-body-sm text-red-700">
+              Nomor WhatsApp admin belum dikonfigurasi. Silakan hubungi pengelola TaniInfo.
+            </p>
+          )}
+          {result && (
+            <div role="status" className={`flex flex-col gap-2 text-body-sm ${result.ok ? "text-forest-green" : "text-red-700"}`}>
+              <p>{result.message}</p>
+              {result.ok && result.waHref && (
+                <a href={result.waHref} target="_blank" rel="noopener noreferrer" className="w-fit font-semibold underline underline-offset-4">
+                  Buka WhatsApp admin
+                </a>
+              )}
+            </div>
+          )}
+        </form>
       )}
-    </form>
+    </div>
   );
 }
