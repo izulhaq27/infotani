@@ -89,6 +89,7 @@ export default function FarmerListingForm() {
         <button
           type="submit"
           disabled={pending}
+          aria-busy={pending}
           className="rounded-full bg-lime-accent px-6 py-3 text-label-lg text-on-lime-accent transition-colors hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {pending ? "Mengirim penawaran…" : "Kirim untuk diverifikasi"}

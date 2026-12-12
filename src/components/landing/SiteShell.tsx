@@ -1,5 +1,6 @@
 import Link from "next/link";
 import PublicNav from "./PublicNav";
+import ScrollReveal from "./ScrollReveal";
 import { taniWaHref } from "@/lib/public-data";
 
 export default function SiteShell({
@@ -10,7 +11,7 @@ export default function SiteShell({
   heroUnderHeader?: boolean;
 }) {
   return (
-    <div className="relative flex min-h-screen flex-col bg-light-surface">
+    <div className="public-site relative flex min-h-screen flex-col bg-light-surface">
       <header className="absolute inset-x-0 top-0 z-20">
         <nav
           aria-label="Navigasi utama"
@@ -29,7 +30,9 @@ export default function SiteShell({
         </nav>
       </header>
 
-      <main className={heroUnderHeader ? "flex-1" : "flex-1 pt-3 sm:pt-0"}>{children}</main>
+      <ScrollReveal className={heroUnderHeader ? "flex-1" : "flex-1 pt-3 sm:pt-0"}>
+        {children}
+      </ScrollReveal>
 
       <footer className="border-t border-light-outline-variant">
         <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-gutter-md px-8 py-gutter-xl">

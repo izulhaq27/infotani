@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, type FormEvent } from "react";
+import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 import { requestFarmerSubscription, type PublicActionResult } from "@/app/pasar/actions";
 import type { PublicSubscriptionPackage } from "@/lib/market-data";
 
@@ -22,6 +22,21 @@ export default function SubscriptionRequestForm({
   const [pending, startTransition] = useTransition();
   const [result, setResult] = useState<PublicActionResult | null>(null);
   const [selectedPackage, setSelectedPackage] = useState<PublicSubscriptionPackage | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    if (!selectedPackage) return;
+
+    const frame = window.requestAnimationFrame(() => {
+      const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      formRef.current?.scrollIntoView({
+        behavior: prefersReducedMotion ? "auto" : "smooth",
+        block: "start",
+      });
+    });
+
+    return () => window.cancelAnimationFrame(frame);
+  }, [selectedPackage]);
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -77,7 +92,7 @@ export default function SubscriptionRequestForm({
       </section>
 
       {selectedPackage && (
-        <form onSubmit={onSubmit} className="flex flex-col gap-gutter-md rounded-lg border border-light-outline-variant bg-light-surface-container-low p-gutter-lg">
+        <form ref={formRef} onSubmit={onSubmit} className="subscription-form-enter scroll-mt-24 flex flex-col gap-gutter-md rounded-lg border border-light-outline-variant bg-light-surface-container-low p-gutter-lg">
           <div className="flex flex-wrap items-start justify-between gap-gutter-md">
             <div>
               <h2 className="text-title-lg">Data pengajuan langganan</h2>
@@ -111,6 +126,7 @@ export default function SubscriptionRequestForm({
           <button
             type="submit"
             disabled={pending || !whatsappAvailable}
+            aria-busy={pending}
             className="w-fit rounded-full bg-lime-accent px-6 py-3 text-label-lg text-on-lime-accent transition-colors hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {pending ? "Membuat permintaan…" : "Lanjut ke WhatsApp admin"}

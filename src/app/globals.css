@@ -68,3 +68,120 @@ body {
   background: var(--color-light-surface-container-low);
   color: var(--color-light-on-surface);
 }
+
+.public-site button:not(:disabled),
+.public-site a.rounded-full {
+  transition:
+    color 180ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease,
+    transform 180ms ease,
+    filter 180ms ease,
+    box-shadow 180ms ease;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .public-site button:not(:disabled):hover,
+  .public-site a.rounded-full:hover {
+    transform: translateY(-2px);
+  }
+}
+
+.public-site button:not(:disabled):active,
+.public-site a.rounded-full:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.public-site main[data-scroll-reveal-ready="true"] [data-scroll-reveal="true"] {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 520ms ease,
+    transform 520ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.public-site main[data-scroll-reveal-ready="true"] [data-scroll-revealed="true"] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.public-site button[aria-busy="true"]::before {
+  display: inline-block;
+  width: 0.9rem;
+  height: 0.9rem;
+  margin-right: 0.5rem;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: public-loading-spin 700ms linear infinite;
+  content: "";
+  vertical-align: middle;
+}
+
+.public-route-loading {
+  position: fixed;
+  z-index: 100;
+  inset: 0 0 auto;
+  height: 3px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.public-route-loading::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 36%;
+  background: var(--color-forest-green);
+  animation: public-route-progress 1s ease-in-out infinite;
+  content: "";
+}
+
+@keyframes public-loading-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes public-route-progress {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(290%);
+  }
+}
+
+@keyframes subscription-form-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.subscription-form-enter {
+  animation: subscription-form-enter 420ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .public-site button:not(:disabled),
+  .public-site a.rounded-full,
+  .public-site button:not(:disabled):active,
+  .public-site a.rounded-full:active,
+  .public-site main[data-scroll-reveal-ready="true"] [data-scroll-reveal="true"] {
+    transition: none;
+    transform: none;
+  }
+
+  .public-site button[aria-busy="true"]::before,
+  .public-route-loading::before {
+    animation: none;
+  }
+
+  .subscription-form-enter {
+    animation: none;
+  }
+}

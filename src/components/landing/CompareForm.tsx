@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
 export type CompareOption = { id: string; commodity: string; label: string };
@@ -15,6 +15,7 @@ export default function CompareForm(props: {
   initialBase: string;
 }) {
   const router = useRouter();
+  const [isNavigating, startTransition] = useTransition();
   const [commodity, setCommodity] = useState(props.initialCommodity);
   const [base, setBase] = useState(props.initialBase);
 
@@ -28,7 +29,9 @@ export default function CompareForm(props: {
   function onSubmit(e: FormEvent) {
     e.preventDefault();
     if (!commodity || !base) return;
-    router.push(`/bandingkan?komoditas=${encodeURIComponent(commodity)}&acuan=${base}`);
+    startTransition(() => {
+      router.push(`/bandingkan?komoditas=${encodeURIComponent(commodity)}&acuan=${base}`);
+    });
   }
 
   return (
@@ -63,10 +66,11 @@ export default function CompareForm(props: {
 
       <button
         type="submit"
-        disabled={!commodity || !base}
+        disabled={!commodity || !base || isNavigating}
+        aria-busy={isNavigating}
         className="rounded-full bg-lime-accent px-6 py-3 text-label-lg text-on-lime-accent transition-colors duration-150 ease-out hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-40"
       >
-        Bandingkan
+        {isNavigating ? "Memuat…" : "Bandingkan"}
       </button>
     </form>
   );
