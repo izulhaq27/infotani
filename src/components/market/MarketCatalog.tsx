@@ -28,6 +28,8 @@ export default function MarketCatalog({ listings }: { listings: MarketListingIte
   const [region, setRegion] = useState("");
   const [cart, setCart] = useState<Record<string, number>>({});
   const [cartNotice, setCartNotice] = useState("");
+  const [scrollToCart, setScrollToCart] = useState(false);
+  const cartRef = useRef<HTMLElement>(null);
   const [listingToRemove, setListingToRemove] = useState<MarketListingItem | null>(null);
   const removeDialogRef = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -36,7 +38,6 @@ export default function MarketCatalog({ listings }: { listings: MarketListingIte
     if (listingToRemove && !dialog.open) dialog.showModal();
     else if (!listingToRemove && dialog.open) dialog.close();
   }, [listingToRemove]);
-
   const regions = useMemo(
     () => [...new Set(listings.map((listing) => listing.region))].sort((a, b) => a.localeCompare(b, "id")),
     [listings]
@@ -61,6 +62,21 @@ export default function MarketCatalog({ listings }: { listings: MarketListingIte
     }
     return [...groups.values()];
   }, [cartLines]);
+  useEffect(() => {
+    if (!scrollToCart || cartLines.length === 0) return;
+
+    const frame = window.requestAnimationFrame(() => {
+      const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      cartRef.current?.scrollIntoView({
+        behavior: prefersReducedMotion ? "auto" : "smooth",
+        block: "start",
+      });
+      setScrollToCart(false);
+    });
+
+    return () => window.cancelAnimationFrame(frame);
+  }, [cartLines.length, scrollToCart]);
+
   const filtered = listings.filter((listing) => {
     const matchesQuery = `${listing.commodity} ${listing.farmerName} ${listing.region}`
       .toLocaleLowerCase("id")
@@ -74,13 +90,10 @@ export default function MarketCatalog({ listings }: { listings: MarketListingIte
 
   function addToCart(listing: MarketListingItem) {
     setCart((current) => {
-      const currentQuantity = current[listing.id] ?? 0;
-      const quantity = currentQuantity
-        ? Math.min(listing.volume, currentQuantity + listing.minPurchase)
-        : listing.minPurchase;
-      return { ...current, [listing.id]: quantity };
+      return current[listing.id] ? current : { ...current, [listing.id]: listing.minPurchase };
     });
     setCartNotice(`${listing.commodity} ditambahkan ke keranjang.`);
+    setScrollToCart(true);
   }
 
   function updateQuantity(listing: MarketListingItem, requestedQuantity: number) {
@@ -153,7 +166,7 @@ export default function MarketCatalog({ listings }: { listings: MarketListingIte
       </div>
 
       {cartLines.length > 0 && (
-        <section id="keranjang" aria-labelledby="judul-keranjang" className="rounded-lg border border-light-outline-variant bg-light-surface-container-low p-gutter-lg">
+        <section ref={cartRef} id="keranjang" aria-labelledby="judul-keranjang" className="scroll-mt-24 rounded-lg border border-light-outline-variant bg-light-surface-container-low p-gutter-lg">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 id="judul-keranjang" className="text-title-lg">Keranjang belanja</h2>
             <p className="text-body-sm text-light-on-surface-variant">
@@ -179,9 +192,18 @@ export default function MarketCatalog({ listings }: { listings: MarketListingIte
                             {currencyFormat.format(listing.price)}/{listing.unit} · stok {numberFormat.format(listing.volume)} {listing.unit}
                           </p>
                         </div>
-                        <div className="flex items-center gap-gutter-sm">
-                          <label className="flex items-center gap-2 text-body-sm">
-                            Jumlah
+                        <div className="flex flex-wrap items-center gap-gutter-sm">
+                          <div className="flex items-center gap-2 text-body-sm">
+                            <span>Jumlah</span>
+                            <button
+                              type="button"
+                              disabled={quantity <= listing.minPurchase}
+                              onClick={() => updateQuantity(listing, quantity - listing.minPurchase)}
+                              aria-label={`Kurangi jumlah ${listing.commodity}`}
+                              className="flex h-8 w-8 items-center justify-center rounded-full border border-light-outline-variant text-title-md disabled:cursor-not-allowed disabled:opacity-40"
+                            >
+                              −
+                            </button>
                             <input
                               type="number"
                               min={listing.minPurchase}
@@ -192,8 +214,17 @@ export default function MarketCatalog({ listings }: { listings: MarketListingIte
                               aria-label={`Jumlah ${listing.commodity}`}
                               className="w-24 rounded-sm border border-light-outline-variant px-2 py-1 text-body-md"
                             />
-                            {listing.unit}
-                          </label>
+                            <button
+                              type="button"
+                              disabled={quantity >= listing.volume}
+                              onClick={() => updateQuantity(listing, quantity + listing.minPurchase)}
+                              aria-label={`Tambah jumlah ${listing.commodity}`}
+                              className="flex h-8 w-8 items-center justify-center rounded-full border border-light-outline-variant text-title-md disabled:cursor-not-allowed disabled:opacity-40"
+                            >
+                              +
+                            </button>
+                            <span>{listing.unit}</span>
+                          </div>
                           <button
                             type="button"
                             onClick={() => setListingToRemove(listing)}
@@ -292,20 +323,20 @@ export default function MarketCatalog({ listings }: { listings: MarketListingIte
                       </dd>
                     </div>
                   </dl>
-                  <button
-                    type="button"
-                    onClick={() => addToCart(listing)}
-                    disabled={listing.minPurchase > listing.volume || (cart[listing.id] ?? 0) >= listing.volume}
-                    className="mt-auto inline-flex w-fit rounded-full border border-forest-green px-5 py-2.5 text-label-lg text-forest-green transition-colors hover:bg-light-surface-container-low disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {listing.minPurchase > listing.volume
-                      ? "Stok di bawah minimum"
-                      : (cart[listing.id] ?? 0) >= listing.volume
-                        ? "Stok maksimal di keranjang"
-                        : cart[listing.id]
-                          ? "Tambah lagi"
-                          : "Tambah ke keranjang"}
-                  </button>
+                  {cart[listing.id] ? (
+                    <p className="mt-auto text-body-sm font-semibold text-forest-green">
+                      Sudah di keranjang · ubah jumlah di keranjang
+                    </p>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => addToCart(listing)}
+                      disabled={listing.minPurchase > listing.volume}
+                      className="mt-auto inline-flex w-fit rounded-full border border-forest-green px-5 py-2.5 text-label-lg text-forest-green transition-colors hover:bg-light-surface-container-low disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {listing.minPurchase > listing.volume ? "Stok di bawah minimum" : "Tambah ke keranjang"}
+                    </button>
+                  )}
                   <a
                     href={waLink(listing.whatsapp, message)}
                     target="_blank"
