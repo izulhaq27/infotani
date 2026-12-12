@@ -40,7 +40,7 @@ export default function SubscriptionRequestForm({
             Bandingkan harga dan masa aktif. Formulir pengajuan akan muncul setelah memilih paket.
           </p>
         </div>
-        <div className="grid grid-cols-1 gap-gutter-md md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-gutter-md md:grid-cols-3">
           {packages.map((subscriptionPackage) => (
             <article
               key={subscriptionPackage.id}
@@ -67,7 +67,7 @@ export default function SubscriptionRequestForm({
                   setResult(null);
                 }}
                 aria-pressed={selectedPackage?.id === subscriptionPackage.id}
-                className="mt-auto w-fit rounded-full bg-forest-green px-5 py-2.5 text-label-lg text-white transition-colors hover:brightness-110"
+                className="mt-auto w-fit rounded-full bg-lime-accent px-7 py-4 text-label-lg text-on-lime-accent transition-colors duration-150 ease-out hover:brightness-95"
               >
                 {selectedPackage?.id === subscriptionPackage.id ? "Paket dipilih" : "Pilih paket ini"}
               </button>
