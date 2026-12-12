@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { waLink } from "@/lib/wa";
 import type { MarketListingItem } from "@/lib/market-data";
 
@@ -28,6 +28,15 @@ export default function MarketCatalog({ listings }: { listings: MarketListingIte
   const [region, setRegion] = useState("");
   const [cart, setCart] = useState<Record<string, number>>({});
   const [cartNotice, setCartNotice] = useState("");
+  const [listingToRemove, setListingToRemove] = useState<MarketListingItem | null>(null);
+  const removeDialogRef = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = removeDialogRef.current;
+    if (!dialog) return;
+    if (listingToRemove && !dialog.open) dialog.showModal();
+    else if (!listingToRemove && dialog.open) dialog.close();
+  }, [listingToRemove]);
+
   const regions = useMemo(
     () => [...new Set(listings.map((listing) => listing.region))].sort((a, b) => a.localeCompare(b, "id")),
     [listings]
@@ -187,7 +196,7 @@ export default function MarketCatalog({ listings }: { listings: MarketListingIte
                           </label>
                           <button
                             type="button"
-                            onClick={() => removeFromCart(listing)}
+                            onClick={() => setListingToRemove(listing)}
                             className="text-body-sm text-light-on-surface-variant underline underline-offset-4 hover:text-light-on-surface"
                           >
                             Hapus
@@ -311,6 +320,43 @@ export default function MarketCatalog({ listings }: { listings: MarketListingIte
           })}
         </div>
       )}
+
+      <dialog
+        ref={removeDialogRef}
+        onCancel={() => setListingToRemove(null)}
+        aria-labelledby="judul-konfirmasi-hapus"
+        aria-describedby="deskripsi-konfirmasi-hapus"
+        className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-md rounded-lg border border-light-outline-variant bg-white p-gutter-lg text-light-on-surface shadow-xl backdrop:bg-black/50"
+      >
+        {listingToRemove && (
+          <>
+            <h2 id="judul-konfirmasi-hapus" className="text-title-lg">Hapus dari keranjang?</h2>
+            <p id="deskripsi-konfirmasi-hapus" className="mt-gutter-sm text-body-md text-light-on-surface-variant">
+              Yakin ingin menghapus {listingToRemove.commodity} dari keranjang?
+            </p>
+            <div className="mt-gutter-lg flex justify-end gap-gutter-sm">
+              <button
+                type="button"
+                autoFocus
+                onClick={() => setListingToRemove(null)}
+                className="rounded-full border border-light-outline-variant px-5 py-2.5 text-label-lg transition-colors hover:bg-light-surface-container-low"
+              >
+                Tidak, batal
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  removeFromCart(listingToRemove);
+                  setListingToRemove(null);
+                }}
+                className="rounded-full bg-forest-green px-5 py-2.5 text-label-lg text-white transition-colors hover:brightness-110"
+              >
+                Ya, hapus
+              </button>
+            </div>
+          </>
+        )}
+      </dialog>
     </div>
   );
 }

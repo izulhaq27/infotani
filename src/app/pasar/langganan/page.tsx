@@ -22,7 +22,7 @@ export default async function LanggananPage() {
         {packages.length === 0 ? (
           <div className="rounded-lg bg-light-surface-container-low p-gutter-lg">
             <p className="text-body-md text-light-on-surface-variant">Belum ada paket langganan yang tersedia saat ini.</p>
-            <Link href="/pasar" className="mt-gutter-md inline-block text-label-lg underline underline-offset-4">Kembali ke Pasar</Link>
+            <Link href="/pasar" className="mt-gutter-md inline-block text-label-lg underline underline-offset-4">Kembali ke Beli</Link>
           </div>
         ) : (
           <>

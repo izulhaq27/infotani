@@ -16,10 +16,13 @@ export default function JualHasilPanenPage() {
             Isi informasi panen dengan benar. Penawaran hanya tayang setelah diverifikasi admin dan akan tampil selama langganan masih aktif.
           </p>
         </header>
-        <div className="rounded-md bg-light-warning-container p-gutter-md text-body-sm text-light-on-warning-container">
-          Pengiriman penawaran memerlukan langganan aktif. Pembayaran paket dikonfirmasi manual oleh admin melalui WhatsApp.
-          {" "}
-          <Link href="/pasar/langganan" className="font-semibold underline underline-offset-4">Lihat paket langganan</Link>.
+        <div className="flex flex-wrap items-center justify-between gap-gutter-md rounded-md bg-light-warning-container p-gutter-md text-body-sm text-light-on-warning-container">
+          <p>
+            Belum memiliki langganan aktif? Langganan diperlukan untuk mengirim penawaran. Pembayaran paket dikonfirmasi manual oleh admin melalui WhatsApp.
+          </p>
+          <Link href="/pasar/langganan" className="inline-flex shrink-0 rounded-full bg-forest-green px-5 py-2.5 text-label-lg text-white transition-colors hover:brightness-110">
+            Pilih paket langganan
+          </Link>
         </div>
         <FarmerListingForm />
       </section>
