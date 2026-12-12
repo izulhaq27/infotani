@@ -10,7 +10,8 @@ const links = [
   { href: "/bandingkan", label: "Bandingkan" },
   { href: "/panduan", label: "Panduan" },
   { href: "/mitra", label: "Mitra pembeli" },
-  { href: "/pasar", label: "Pasar" },
+  { href: "/pasar", label: "Beli" },
+  { href: "/pasar/jual", label: "Jual" },
 ];
 
 export default function PublicNav({
@@ -44,7 +45,9 @@ export default function PublicNav({
         className={`${isOpen ? "flex" : "hidden"} fixed inset-x-0 top-[82px] z-30 max-h-[calc(100vh-82px)] flex-col gap-1 overflow-y-auto px-6 py-3 text-label-lg ${menuBackground} md:static md:inset-auto md:mt-0 md:flex md:min-w-0 md:flex-row md:items-center md:gap-x-gutter-lg md:gap-y-2 md:overflow-visible md:bg-transparent md:p-0`}
       >
         {links.map((l) => {
-          const active = l.href === "/" ? path === "/" : path.startsWith(l.href);
+          const active = l.href === "/" || l.href === "/pasar"
+            ? path === l.href
+            : path.startsWith(l.href);
           return (
             <Link
               key={l.href}
